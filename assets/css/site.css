@@ -82,7 +82,7 @@ section{position:relative}
   font-family:var(--serif);font-size:clamp(40px,5vw,64px);line-height:1;
   color:transparent;-webkit-text-stroke:1px var(--gold-3);opacity:.55;
 }
-.on-dark .sec-num{-webkit-text-stroke:1px rgba(217,178,106,.6)}
+.on-dark .sec-num{-webkit-text-stroke:1px rgba(217,178,106,.85);color:rgba(217,178,106,.06)}
 .sec-head .kicker{margin-bottom:14px}
 .sec-head .h2{margin-bottom:14px}
 .sec-head .lead{max-width:46em}
