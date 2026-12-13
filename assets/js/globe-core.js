@@ -123,14 +123,14 @@
         }
         ctx.strokeStyle = 'rgba(126,196,172,.14)'; ctx.stroke();
       }
-      for (let lat = -75; lat <= 75; lat += 15){
+      for (let lat = -60; lat <= 60; lat += 15){
         ctx.beginPath(); let on = false;
         for (let lon = -180; lon <= 180; lon += 4){
           const q = project(v3(lon, lat));
           if (q.z >= 0.02){ on = false; continue; }
           if (!on){ ctx.moveTo(q.x, q.y); on = true; } else ctx.lineTo(q.x, q.y);
         }
-        ctx.strokeStyle = lat === 0 ? 'rgba(201,161,95,.26)' : 'rgba(126,196,172,.14)';
+        ctx.strokeStyle = lat === 0 ? 'rgba(201,161,95,.30)' : 'rgba(126,196,172,.13)';
         ctx.stroke();
       }
       ctx.restore();
@@ -139,19 +139,20 @@
     /* ---------- 扫描带 ---------- */
     function scan(){
       const ph = (t * 0.20) % 2, k = ph < 1 ? ph : 2 - ph;
-      const lat0 = -68 + k * 136;
+      const lat0 = -52 + k * 104;
+      const edge = Math.max(0, 1 - Math.pow(Math.abs(lat0) / 62, 4));
       ctx.save();
       ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
-      for (let j = 0; j < 5; j++){
-        const lat = lat0 - j * 2.2;
+      for (let j = 0; j < 4; j++){
+        const lat = lat0 - j * 2.6;
         ctx.beginPath(); let on = false;
         for (let lon = -180; lon <= 180; lon += 4){
           const q = project(v3(lon, lat));
           if (q.z >= 0.03){ on = false; continue; }
           if (!on){ ctx.moveTo(q.x, q.y); on = true; } else ctx.lineTo(q.x, q.y);
         }
-        ctx.strokeStyle = 'rgba(186,242,216,' + (0.30 * (1 - j / 5)).toFixed(3) + ')';
-        ctx.lineWidth = j === 0 ? 1.2 : .8;
+        ctx.strokeStyle = 'rgba(186,242,216,' + (0.26 * (1 - j / 4) * edge).toFixed(3) + ')';
+        ctx.lineWidth = j === 0 ? 1.1 : .7;
         ctx.stroke();
       }
       ctx.restore();
@@ -233,15 +234,31 @@
         const ty = right ? CY - R * 1.02 : CY + R * 1.03;
         const ex2 = right ? tx - 7 : tx + 7;
 
+        // 径向引出：先沿球心→区域方向走到球缘外，再折向注记，避免横穿球面
+        const dx0 = q.x - CX, dy0 = q.y - CY;
+        const dl0 = Math.hypot(dx0, dy0) || 1;
+        const rimX = CX + dx0 / dl0 * R * 1.012;
+        const rimY = CY + dy0 / dl0 * R * 1.012;
+        if (dl0 < R * 0.995) {
+          ctx.beginPath();
+          ctx.moveTo(q.x, q.y); ctx.lineTo(rimX, rimY);
+          ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.22 * k).toFixed(3) + ')';
+          ctx.lineWidth = .8; ctx.stroke();
+        }
+
         ctx.beginPath();
-        ctx.moveTo(q.x, q.y);
+        ctx.moveTo(dl0 < R * 0.995 ? rimX : q.x, dl0 < R * 0.995 ? rimY : q.y);
         ctx.lineTo(ex2, ty - 4);
-        ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.17 * k).toFixed(3) + ')';
+        ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.15 * k).toFixed(3) + ')';
         ctx.lineWidth = .8; ctx.stroke();
 
         ctx.beginPath(); ctx.moveTo(ex2, ty - 4); ctx.lineTo(tx + (right ? 4 : -4), ty - 4);
         ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.34 * k).toFixed(3) + ')';
         ctx.stroke();
+
+        // 球缘引出处加一个小刻点，强化仪表感
+        ctx.beginPath(); ctx.arc(rimX, rimY, 1.6, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(' + z.col + ',' + (0.5 * k).toFixed(3) + ')'; ctx.fill();
 
         ctx.beginPath(); ctx.arc(q.x, q.y, 2.6, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(' + z.col + ',' + (0.92 * k).toFixed(3) + ')'; ctx.fill();
@@ -289,12 +306,24 @@
       ctx.save();
       ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
       const body = ctx.createRadialGradient(CX - R * .40, CY - R * .44, R * .02, CX + R * .10, CY + R * .12, R * 1.18);
-      body.addColorStop(0, 'rgba(132,198,168,.36)');
-      body.addColorStop(.28, 'rgba(78,150,128,.23)');
-      body.addColorStop(.60, 'rgba(26,66,56,.28)');
-      body.addColorStop(.85, 'rgba(10,26,22,.57)');
-      body.addColorStop(1, 'rgba(8,20,17,.72)');
+      body.addColorStop(0, 'rgba(140,206,176,.44)');
+      body.addColorStop(.28, 'rgba(84,158,134,.30)');
+      body.addColorStop(.60, 'rgba(28,72,60,.30)');
+      body.addColorStop(.85, 'rgba(11,30,25,.50)');
+      body.addColorStop(1, 'rgba(9,24,20,.62)');
       ctx.fillStyle = body;
+      ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
+      ctx.restore();
+
+      // 球缘内辉光，压住暗边、强化体积
+      ctx.save();
+      ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+      const rim = ctx.createRadialGradient(CX, CY, R * .72, CX, CY, R * 1.0);
+      rim.addColorStop(0, 'rgba(150,232,201,0)');
+      rim.addColorStop(.78, 'rgba(150,232,201,.05)');
+      rim.addColorStop(.94, 'rgba(186,242,216,.13)');
+      rim.addColorStop(1, 'rgba(186,242,216,.02)');
+      ctx.fillStyle = rim;
       ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
       ctx.restore();
 
@@ -306,9 +335,9 @@
         const q = project(pts[i]);
         const d = (q.z + 1) / 2;
         const warm = (pts[i][1] + 1) / 2;
-        const a = 0.02 + d * d * 0.85;
+        const a = 0.03 + d * d * 0.92;
         const cr = Math.round(118 + warm * 114), cg = Math.round(178 + warm * 42), cb = Math.round(158 + warm * 34);
-        const size = 0.8 + d * 1.7;
+        const size = 0.95 + d * 2.05;
         ctx.fillStyle = 'rgba(' + cr + ',' + cg + ',' + cb + ',' + a.toFixed(3) + ')';
         ctx.fillRect(q.x - size / 2, q.y - size / 2, size, size);
       }
