@@ -31,12 +31,12 @@
   .zones-note{margin-top:34px;font-size:12px;line-height:1.9;color:var(--ink-3);max-width:52em}
 
   @media (max-width:900px){
-    .orb{height:94svh;min-height:560px}
-    .orb-copy{left:22px;right:22px;top:auto;bottom:9.5vh;transform:none;max-width:none}
+    .orb{height:96svh;min-height:600px}
+    .orb-copy{left:22px;right:22px;top:auto;bottom:6.5vh;transform:none;max-width:none}
     .orb-kicker{font-size:10px;letter-spacing:.24em}
     .orb h1{font-size:clamp(28px,8.2vw,40px);margin-top:16px}
-    .orb-lead{font-size:13px;line-height:1.9;margin-top:14px;max-width:none}
-    .orb-stats{gap:24px;margin-top:22px}
+    .orb-lead{font-size:13px;line-height:1.85;margin-top:12px;max-width:none}
+    .orb-stats{gap:24px;margin-top:18px}
     .orb-stats div b{font-size:25px}
     .orb-hint{margin-top:18px;font-size:10.5px}
     .orb-cap{left:22px;bottom:2.4vh;font-size:9.5px}

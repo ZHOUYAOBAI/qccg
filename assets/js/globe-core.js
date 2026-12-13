@@ -63,15 +63,19 @@
 
     function resize(){
       const rect = hero.getBoundingClientRect();
+      const embed = hero.classList.contains('orb--embed');
       W = rect.width; H = rect.height;
+      /* 移动端嵌入地球：把画布收成近方形，避免球体上下被大片留白稀释 */
+      if (embed && W <= 900) H = Math.min(W * 0.96, 430);
       cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
+      if (embed && W <= 900) cv.style.setProperty('height', H + 'px', 'important');
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       if (hero.classList.contains('orb--embed')){
-        if (W <= 900){ CX = W * 0.5; CY = H * 0.47; R = Math.min(W, H) * 0.42; }
+        if (W <= 900){ CX = W * 0.5; CY = H * 0.48; R = Math.min(W, H) * 0.44; }
         else { CX = W * 0.72; CY = H * 0.50; R = Math.min(W, H) * 0.415; }
       } else if (W <= 900){
-        CX = W * 0.5; CY = H * 0.30; R = Math.min(W, H) * 0.268;
+        CX = W * 0.5; CY = H * 0.333; R = Math.min(W * 0.35, H * 0.215);
       } else {
         CX = W * 0.745; CY = H * 0.47; R = Math.min(W, H) * 0.288;
       }
@@ -191,6 +195,7 @@
 
     /* ---------- 湖南 / 云南：区域光斑 + 引线标签（云南为主视觉） ---------- */
     function hotZones(){
+      const mob = W < 720;
       HOT.forEach((z, zi) => {
         const focus = z.name === '云南';
         const q = project(v3(z.c[0], z.c[1]));
@@ -200,7 +205,7 @@
         const rad = R * (focus ? 0.30 : 0.225) * q.s;
 
         const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad);
-        g.addColorStop(0, 'rgba(' + z.col + ',' + ((focus ? 0.30 : 0.20) * k).toFixed(3) + ')');
+        g.addColorStop(0, 'rgba(' + z.col + ',' + ((focus ? 0.30 : (mob ? 0.12 : 0.20)) * k).toFixed(3) + ')');
         g.addColorStop(.55, 'rgba(' + z.col + ',' + (0.075 * k).toFixed(3) + ')');
         g.addColorStop(1, 'rgba(' + z.col + ',0)');
         ctx.save();
@@ -246,10 +251,9 @@
 
         if (focus){
           /* ---- 云南：主视觉注记（球外左侧，最大字号 + 发光） ---- */
-          const mob = W < 720;
-          const fs = mob ? Math.max(19, R * 0.22) : 44;
+          const fs = mob ? Math.max(20, R * 0.135) : 44;
           const tx = mob ? CX : CX - R * 1.12;
-          const ty = mob ? CY - R * 1.0 - 26 : CY - R * 0.52;
+          const ty = mob ? CY - R - 10 : CY - R * 0.52;
 
           // 标签右侧锚点（不拉长引线，避免横穿球面）
           if (!mob){
@@ -275,7 +279,7 @@
 
           ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
           ctx.fillStyle = 'rgba(242,223,182,' + (0.62 * vis).toFixed(3) + ')';
-          ctx.fillText('Y U N N A N   ·   1 6   C I T I E S', tx, ty + (mob ? 18 : 22));
+          if (!mob) ctx.fillText('Y U N N A N   ·   1 6   C I T I E S', tx, ty + 22);
 
           if (!mob){
             ctx.font = '600 11px "PingFang SC", system-ui, sans-serif';
@@ -292,6 +296,7 @@
         }
 
         /* ---- 湖南：常规注记 ---- */
+        if (mob) return;
         const tx = CX + R * 0.62;
         const ty = CY - R * 1.02;
         const ex2 = tx - 7;
@@ -431,7 +436,7 @@
           }
           ctx.beginPath(); ctx.arc(q.x, q.y, rad * q.s, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(' + col + ',.95)'; ctx.fill();
-          if (labeled && q.z < -0.42){
+          if (labeled && q.z < -0.42 && W > 720){
             let ly = q.y + 4;
             while (placed.some(v => Math.abs(v - ly) < 14)) ly += 15;
             placed.push(ly);
@@ -469,7 +474,7 @@
       hotZones();
 
       // 球内读数
-      if (!hero.classList.contains('orb--embed')){
+      if (!hero.classList.contains('orb--embed') && W > 720){
         const lonNow = ((177.2 - ry * 57.3) % 360 + 540) % 360 - 180;
         ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
