@@ -82,24 +82,27 @@
     });
   }
 
-  // 背景音乐
+  // 背景音乐：进入即自动播放、循环、小音量
   const bgmBtn = document.querySelector('[data-bgm]');
   if (bgmBtn) {
     const probe = document.createElement('audio');
-    const useOpus = probe.canPlayType('audio/webm; codecs="opus"');
+    const useOpus = !!probe.canPlayType('audio/webm; codecs="opus"');
     const audio = new Audio();
     audio.src = useOpus ? 'assets/audio/bgm.webm' : 'assets/audio/bgm.mp3';
     audio.loop = true;
-    audio.preload = 'none';
+    audio.preload = 'auto';
     audio.volume = 0;
-    const KEY = 'qccg-bgm';
-    let fade = null;
+    audio.setAttribute('playsinline', '');
+    const VOL = 0.22;                 // 目标音量：轻，不盖过页面
+    const KEY = 'qccg-bgm-muted';     // 仅本次会话记住"用户主动关掉"
+    let fade = null, started = false;
     const fadeTo = (target, ms) => {
       clearInterval(fade);
-      const step = (target - audio.volume) / (ms / 40);
+      const step = (target - audio.volume) / Math.max(1, ms / 40);
       fade = setInterval(() => {
-        audio.volume = Math.min(1, Math.max(0, audio.volume + step));
-        if (Math.abs(audio.volume - target) < 0.02) { audio.volume = target; clearInterval(fade); }
+        const v = audio.volume + step;
+        audio.volume = Math.min(1, Math.max(0, v));
+        if (Math.abs(audio.volume - target) < 0.015) { audio.volume = target; clearInterval(fade); }
       }, 40);
     };
     const mark = (on) => {
@@ -107,27 +110,26 @@
       bgmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     };
     const loading = (on) => bgmBtn.classList.toggle('is-loading', on);
-    audio.addEventListener('playing', () => { loading(false); fadeTo(0.42, 1800); mark(true); });
-    audio.addEventListener('waiting', () => loading(true));
+    audio.addEventListener('playing', () => { loading(false); started = true; fadeTo(VOL, 1600); mark(true); });
+    audio.addEventListener('waiting', () => { if (started) loading(true); });
     audio.addEventListener('pause', () => { loading(false); mark(false); });
-    const start = () => {
+    const tryPlay = () => {
+      if (sessionStorage.getItem(KEY) === '1') return Promise.resolve(false);
       loading(true);
       const p = audio.play();
-      if (p && p.then) p.then(() => localStorage.setItem(KEY, 'on')).catch(() => { loading(false); mark(false); });
-      else localStorage.setItem(KEY, 'on');
+      return p && p.then ? p.then(() => true).catch(() => { loading(false); return false; })
+                         : Promise.resolve(true);
     };
-    const stop = () => { fadeTo(0, 500); setTimeout(() => audio.pause(), 520); localStorage.setItem(KEY, 'off'); };
-    bgmBtn.addEventListener('click', () => { audio.paused ? start() : stop(); });
-    if (localStorage.getItem(KEY) === 'on') start();
-    document.addEventListener('click', function once(e) {
-      if (e.target.closest('[data-bgm]')) return;
-      if (localStorage.getItem(KEY) === 'on' && audio.paused) start();
-      document.removeEventListener('click', once);
-    }, { once: true });
-    // 预取时机：鼠标移到按钮上 / 触屏按住 / 页面加载 10 秒后，避免跟首屏图片抢带宽
-    const warm = () => { if (audio.preload !== 'auto') { audio.preload = 'auto'; audio.load(); } };
-    bgmBtn.addEventListener('pointerenter', warm, { once: true });
-    bgmBtn.addEventListener('touchstart', warm, { once: true, passive: true });
-    window.addEventListener('load', () => setTimeout(warm, 10000));
+    const stop = () => {
+      sessionStorage.setItem(KEY, '1');
+      fadeTo(0, 500);
+      setTimeout(() => audio.pause(), 520);
+    };
+    bgmBtn.addEventListener('click', () => { audio.paused ? tryPlay() : stop(); });
+
+    // 1) 进入就试着播；浏览器拦截时，用第一次交互补上（滚动/点击/按键都算）
+    const kick = () => { tryPlay().then(ok => { if (ok) off(); }); };
+    const off = () => ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(t => window.removeEventListener(t, kick, true));
+    tryPlay().then(ok => { if (!ok) ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(t => window.addEventListener(t, kick, { capture: true, passive: true })); });
   }
 })();
