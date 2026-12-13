@@ -138,7 +138,9 @@
       for (let c = 0; c < row.length; c++){
         if (row.charCodeAt(c) !== 35) continue;   /* '#' */
         const la = 90 - r * 2.5 - 1.25;
-        const n = Math.cos(la * Math.PI / 180) < 0.45 ? 1 : 2;
+        const cl = Math.cos(la * Math.PI / 180);
+        if (cl < 0.22) continue;                 /* 极区面积趋零，跳过，避免顶部堆成亮帽 */
+        const n = cl < 0.62 ? 1 : 2;
         for (let k = 0; k < n; k++){
           const lon = -180 + c * 2.5 + 0.45 + rnd() * 1.6;
           const lat = 90 - r * 2.5 - 0.45 - rnd() * 1.6;
