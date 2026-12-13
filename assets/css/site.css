@@ -359,6 +359,9 @@ section{position:relative}
 .bgm .bgm-bars i:nth-child(3){animation-delay:.36s}
 @keyframes bgmbar{0%,100%{height:5px}50%{height:15px}}
 .bgm.is-on{background:var(--gold);border-color:var(--gold);color:var(--forest)}
+.bgm.is-loading{border-color:var(--gold);animation:bgmpulse 1.2s ease-in-out infinite}
+@keyframes bgmpulse{0%,100%{box-shadow:0 0 0 0 rgba(217,178,106,.35)}50%{box-shadow:0 0 0 8px rgba(217,178,106,0)}}
+@media (prefers-reduced-motion:reduce){.bgm.is-loading{animation:none}}
 .bgm.is-on .bgm-note{display:none}
 .bgm.is-on .bgm-bars{display:flex}
 .bgm::after{

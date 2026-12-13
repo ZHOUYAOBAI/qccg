@@ -85,7 +85,10 @@
   // 背景音乐
   const bgmBtn = document.querySelector('[data-bgm]');
   if (bgmBtn) {
-    const audio = new Audio('assets/audio/bgm.mp3');
+    const probe = document.createElement('audio');
+    const useOpus = probe.canPlayType('audio/webm; codecs="opus"');
+    const audio = new Audio();
+    audio.src = useOpus ? 'assets/audio/bgm.webm' : 'assets/audio/bgm.mp3';
     audio.loop = true;
     audio.preload = 'none';
     audio.volume = 0;
@@ -103,14 +106,28 @@
       bgmBtn.classList.toggle('is-on', on);
       bgmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     };
-    const start = () => audio.play().then(() => { fadeTo(0.42, 1800); mark(true); localStorage.setItem(KEY, 'on'); return true; }).catch(() => { mark(false); return false; });
-    const stop = () => { fadeTo(0, 600); setTimeout(() => audio.pause(), 620); mark(false); localStorage.setItem(KEY, 'off'); };
+    const loading = (on) => bgmBtn.classList.toggle('is-loading', on);
+    audio.addEventListener('playing', () => { loading(false); fadeTo(0.42, 1800); mark(true); });
+    audio.addEventListener('waiting', () => loading(true));
+    audio.addEventListener('pause', () => { loading(false); mark(false); });
+    const start = () => {
+      loading(true);
+      const p = audio.play();
+      if (p && p.then) p.then(() => localStorage.setItem(KEY, 'on')).catch(() => { loading(false); mark(false); });
+      else localStorage.setItem(KEY, 'on');
+    };
+    const stop = () => { fadeTo(0, 500); setTimeout(() => audio.pause(), 520); localStorage.setItem(KEY, 'off'); };
     bgmBtn.addEventListener('click', () => { audio.paused ? start() : stop(); });
-    if (localStorage.getItem(KEY) === 'on') { start().catch(() => {}); }
+    if (localStorage.getItem(KEY) === 'on') start();
     document.addEventListener('click', function once(e) {
       if (e.target.closest('[data-bgm]')) return;
-      if (localStorage.getItem(KEY) === 'on' && audio.paused) { start(); }
+      if (localStorage.getItem(KEY) === 'on' && audio.paused) start();
       document.removeEventListener('click', once);
     }, { once: true });
+    // 预取时机：鼠标移到按钮上 / 触屏按住 / 页面加载 10 秒后，避免跟首屏图片抢带宽
+    const warm = () => { if (audio.preload !== 'auto') { audio.preload = 'auto'; audio.load(); } };
+    bgmBtn.addEventListener('pointerenter', warm, { once: true });
+    bgmBtn.addEventListener('touchstart', warm, { once: true, passive: true });
+    window.addEventListener('load', () => setTimeout(warm, 10000));
   }
 })();
