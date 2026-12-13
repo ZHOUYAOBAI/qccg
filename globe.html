@@ -10,17 +10,17 @@
 <link rel="stylesheet" href="assets/css/site.css">
 <style>
   .orb{position:relative;height:100svh;min-height:620px;overflow:hidden;
-    background:radial-gradient(120% 90% at 72% 38%,#0e3d35 0%,#0a2e28 42%,#08251f 78%);}
+    background:radial-gradient(120% 90% at 72% 38%,#0e3d35 0%,#0a2e28 44%,#08251f 80%);}
   #globe{position:absolute;inset:0;display:block;cursor:grab;touch-action:none;z-index:1}
   #globe.dragging{cursor:grabbing}
   .orb-copy{position:absolute;left:6vw;top:50%;transform:translateY(-50%);z-index:2;max-width:33em}
-  .orb-kicker{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
-  .orb-kicker::before{content:"";width:44px;height:1px;background:var(--gold);opacity:.8}
+  .orb-kicker{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;color:#c9a15f;text-transform:uppercase}
+  .orb-kicker::before{content:"";width:44px;height:1px;background:#c9a15f;opacity:.85}
   .orb h1{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.2vw,74px);line-height:1.14;letter-spacing:.02em;color:#fff;margin:22px 0 0}
-  .orb h1 em{font-style:normal;color:var(--gold-2)}
+  .orb h1 em{font-style:normal;color:#e8dcc0}
   .orb-lead{margin-top:20px;font-size:14.5px;line-height:2;color:rgba(233,242,236,.66);max-width:27em}
   .orb-stats{display:flex;gap:36px;margin-top:38px}
-  .orb-stats div b{display:block;font-family:var(--serif);font-size:32px;color:var(--gold-2);font-weight:500}
+  .orb-stats div b{display:block;font-family:var(--serif);font-size:32px;color:#e8dcc0;font-weight:500}
   .orb-stats div span{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.2em;color:rgba(217,230,222,.45)}
   .orb-hint{margin-top:34px;font-size:11.5px;letter-spacing:.14em;color:rgba(217,230,222,.38)}
   .orb-cap{position:absolute;left:6vw;bottom:3.4vh;z-index:2;font-size:10px;letter-spacing:.16em;color:rgba(217,230,222,.3)}
@@ -55,6 +55,7 @@
     .zone-grid{grid-template-columns:1fr 1fr}
   }
 </style>
+  <link rel="stylesheet" href="assets/css/refine.css">
 </head>
 <body>
 
@@ -239,9 +240,9 @@
   ];
 
   const PALETTE = {
-    done:  {dot:'rgba(242,223,182,.95)', ring:'rgba(242,223,182,.55)', label:'rgba(242,223,182,.92)'},
-    live:  {dot:'#7ee0b8',               ring:'rgba(126,224,184,.55)', label:'rgba(126,224,184,.95)'},
-    next:  {dot:'rgba(217,178,106,.92)', ring:'rgba(217,178,106,.5)',  label:'rgba(217,178,106,.9)'},
+    done:  {dot:'rgba(236,226,201,.95)', ring:'rgba(236,226,201,.55)', label:'rgba(236,226,201,.92)'},
+    live:  {dot:'#8fe3c2',               ring:'rgba(126,224,184,.55)', label:'rgba(126,224,184,.95)'},
+    next:  {dot:'rgba(201,161,95,.92)', ring:'rgba(201,161,95,.5)',  label:'rgba(201,161,95,.9)'},
     plan:  {dot:'rgba(210,232,222,.72)', ring:'rgba(217,230,222,.32)', label:'rgba(217,230,222,.55)'},
     echo:  {dot:'rgba(178,232,212,.82)', ring:'rgba(160,214,198,.30)', label:'rgba(217,230,222,.5)'}
   };
@@ -294,9 +295,9 @@
     ctx.clearRect(0, 0, W, H);
 
     const g = ctx.createRadialGradient(CX, CY, R * 0.35, CX, CY, R * 1.55);
-    g.addColorStop(0, 'rgba(38,150,126,.26)');
-    g.addColorStop(.48, 'rgba(31,133,113,.11)');
-    g.addColorStop(1, 'rgba(31,133,113,0)');
+    g.addColorStop(0, 'rgba(74,144,122,.28)');
+    g.addColorStop(.48, 'rgba(58,120,104,.13)');
+    g.addColorStop(1, 'rgba(58,120,104,0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(CX, CY, R * 1.55, 0, Math.PI * 2); ctx.fill();
 
@@ -308,7 +309,7 @@
     for (const k of [1, 0.72]){
       ctx.beginPath();
       ctx.ellipse(CX, CY, R * 1.30 * k, R * 0.30 * k, oa, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(242,223,182,' + (0.10 + k * 0.06).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(236,226,201,' + (0.10 + k * 0.06).toFixed(3) + ')';
       ctx.stroke();
     }
     ctx.restore();
@@ -316,10 +317,12 @@
     // 球面体积
     ctx.save();
     ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
-    const body = ctx.createRadialGradient(CX - R * 0.34, CY - R * 0.38, R * 0.05, CX, CY, R * 1.06);
-    body.addColorStop(0, 'rgba(52,176,146,.30)');
-    body.addColorStop(.52, 'rgba(22,102,88,.22)');
-    body.addColorStop(1, 'rgba(9,42,36,.40)');
+    const body = ctx.createRadialGradient(CX - R * 0.40, CY - R * 0.44, R * 0.02, CX + R * 0.10, CY + R * 0.12, R * 1.18);
+    body.addColorStop(0, 'rgba(128,194,164,.34)');
+    body.addColorStop(.28, 'rgba(78,150,128,.24)');
+    body.addColorStop(.60, 'rgba(26,66,56,.28)');
+    body.addColorStop(.85, 'rgba(10,26,22,.56)');
+    body.addColorStop(1, 'rgba(8,20,17,.70)');
     ctx.fillStyle = body;
     ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
     ctx.restore();
@@ -328,19 +331,23 @@
     ctx.save();
     ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
     const lg = ctx.createLinearGradient(CX - R, CY - R, CX + R * 0.7, CY + R * 0.9);
-    lg.addColorStop(0, 'rgba(242,223,182,.18)');
-    lg.addColorStop(.40, 'rgba(242,223,182,0)');
+    lg.addColorStop(0, 'rgba(236,226,201,.21)');
+    lg.addColorStop(.40, 'rgba(236,226,201,0)');
     lg.addColorStop(1, 'rgba(3,18,15,.22)');
     ctx.fillStyle = lg;
     ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
     ctx.restore();
 
+    // 轮廓
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(201,161,95,.16)'; ctx.lineWidth = 1; ctx.stroke();
+
     // 边缘光
     ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(CX, CY, R * 1.002, Math.PI * 0.98, Math.PI * 1.78);
-    ctx.strokeStyle = 'rgba(242,223,182,.34)'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(201,161,95,.50)'; ctx.stroke();
     ctx.beginPath(); ctx.arc(CX, CY, R * 1.002, Math.PI * 0.02, Math.PI * 0.72);
-    ctx.strokeStyle = 'rgba(120,210,182,.22)'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(126,182,160,.28)'; ctx.stroke();
 
     // 城市连线（大圆）
     const ARCS = [[0,1],[1,2],[2,3],[3,5],[5,4],[4,8],[8,9],[0,10],[1,11],[2,12],[4,7],[3,6],[6,13],[3,5]];
@@ -361,7 +368,7 @@
         const q = project(v);
         if (prev && prev.z < 0.06 && q.z < 0.06){
           ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = 'rgba(242,223,182,' + (0.05 + (0.06 - q.z) * 0.34).toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(236,226,201,' + (0.05 + (0.06 - q.z) * 0.34).toFixed(3) + ')';
           ctx.lineWidth = 0.9; ctx.stroke();
         }
         prev = q;
@@ -374,7 +381,7 @@
       const fq = project(fv);
       if (fq.z < 0.05){
         ctx.beginPath(); ctx.arc(fq.x, fq.y, 1.9, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(242,223,182,.9)'; ctx.fill();
+        ctx.fillStyle = 'rgba(236,226,201,.9)'; ctx.fill();
       }
     });
 
@@ -383,10 +390,10 @@
       const q = project(pts[i]);
       const d = (q.z + 1) / 2;
       const warm = (pts[i][1] + 1) / 2;
-      const a = 0.10 + d * d * 0.92;
-      const r = Math.round(150 + warm * 92);
-      const g = Math.round(206 - warm * 26);
-      const b = Math.round(186 - warm * 66);
+      const a = 0.03 + d * d * 0.95;
+      const r = Math.round(118 + warm * 114);
+      const g = Math.round(178 + warm * 42);
+      const b = Math.round(158 + warm * 34);
       const size = 0.8 + d * 1.9;
       ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
       ctx.fillRect(q.x - size / 2, q.y - size / 2, size, size);
@@ -405,11 +412,11 @@
         const a = fade * fade * 0.95;
         const sz = 1.1 + fade * 2.0;
         ctx.beginPath(); ctx.arc(q.x, q.y, sz, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(242,223,182,' + a.toFixed(3) + ')';
+        ctx.fillStyle = 'rgba(236,226,201,' + a.toFixed(3) + ')';
         ctx.fill();
         if (i < 12){
           ctx.beginPath(); ctx.arc(q.x, q.y, sz * 3.2, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(217,178,106,' + (a * 0.12).toFixed(3) + ')';
+          ctx.fillStyle = 'rgba(201,161,95,' + (a * 0.12).toFixed(3) + ')';
           ctx.fill();
         }
       }

@@ -1,0 +1,245 @@
+/* ============================================================
+   《青春创·歌》质感层 refine.css
+   只做"质感"：纸张颗粒、线体系、字体细节、媒体处理、留白节奏
+   不改版式结构，可整层删除回退
+   ============================================================ */
+
+:root{
+  --line:      rgba(12,59,52,.14);
+  --line-2:    rgba(12,59,52,.075);
+  --line-gold: rgba(176,138,69,.34);
+  --line-gold-d: rgba(217,178,106,.22);
+  --paper-warm: #faf6ec;
+}
+
+/* ---------- 纸：颗粒 ---------- */
+body::before{
+  content:"";
+  position:fixed; inset:0; z-index:9998; pointer-events:none;
+  opacity:.055; mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+@media print{ body::before{display:none} }
+
+/* ---------- 字：标点挤压 + 字重细节 ---------- */
+body{font-feature-settings:"palt" 1,"kern" 1; letter-spacing:.005em}
+.display,.h1,.h2,.h3,.hero-title,.teaser-title{
+  font-feature-settings:"palt" 1,"kern" 1;
+  text-wrap:balance;
+}
+.lead{line-height:1.92;color:#45574f;letter-spacing:.012em}
+.small{letter-spacing:.02em}
+.kicker{letter-spacing:.28em;font-weight:500}
+.kicker::before{width:32px}
+
+/* ---------- 留白：放大一档 ---------- */
+.pad{padding-block:clamp(88px,10.5vw,164px)}
+.pad-s{padding-block:clamp(64px,7vw,104px)}
+.wrap{max-width:1220px}
+
+/* ---------- 章节编号 ---------- */
+.sec-head{gap:clamp(20px,3.2vw,52px)}
+.sec-num{
+  position:relative;padding-right:clamp(18px,3vw,44px);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  -webkit-text-stroke:.85px var(--gold-3);opacity:.62;
+}
+.sec-num::after{
+  content:"";position:absolute;right:0;top:10%;bottom:10%;width:1px;
+  background:linear-gradient(180deg,transparent,var(--line-gold) 22%,var(--line-gold) 78%,transparent);
+}
+.on-dark .sec-num::after{background:linear-gradient(180deg,transparent,rgba(217,178,106,.42) 22%,rgba(217,178,106,.42) 78%,transparent)}
+
+/* ---------- 线：分区之间 ---------- */
+.pad::before{
+  content:"";position:absolute;left:var(--gut);right:var(--gut);top:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--line) 12%,var(--line) 88%,transparent);
+  opacity:.9;
+}
+.bg-forest.pad::before,.bg-forest-2.pad::before,.on-dark.pad::before,.hero::before,.cta::before{
+  background:linear-gradient(90deg,transparent,rgba(217,178,106,.20) 12%,rgba(217,178,106,.20) 88%,transparent);
+}
+
+/* ---------- 按钮：金属渐变 + 内高光 ---------- */
+.btn{border-radius:1px;letter-spacing:.1em;font-weight:600}
+.btn-gold{
+  background:linear-gradient(180deg,#e4c184 0%,#d9b26a 46%,#cda052 100%);
+  color:#241806;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 14px 34px -22px rgba(176,138,69,.9);
+}
+.btn-gold:hover{
+  background:linear-gradient(180deg,#f0d3a0 0%,#e6c07c 46%,#d8ac5e 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 18px 40px -20px rgba(176,138,69,.95);
+}
+.btn-line{border-color:rgba(217,230,222,.34);backdrop-filter:blur(2px)}
+.btn-line:hover{border-color:var(--gold);background:rgba(217,178,106,.08)}
+.btn-ink{box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.nav-cta{
+  background:linear-gradient(180deg,#e4c184,#d3a960);
+  color:#241806;border-radius:1px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38);
+}
+
+/* ---------- 导航：未滚动的可读性 ---------- */
+.nav:not(.is-solid)::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:calc(var(--nav-h) + 64px);
+  background:linear-gradient(180deg,rgba(8,37,31,.62),rgba(8,37,31,0));
+  pointer-events:none;z-index:-1;
+}
+.nav.is-solid{border-bottom-color:var(--line-gold-d)}
+
+/* ---------- 数字条 ---------- */
+.stats{border-top:1px solid var(--line-gold-d);border-bottom:1px solid var(--line-gold-d)}
+.stats div{
+  position:relative;
+  padding:clamp(26px,3.2vw,46px) clamp(16px,2vw,34px);
+  border-right:1px solid var(--line-gold-d);
+}
+.stats div::before{
+  content:"";position:absolute;left:0;top:26%;width:1px;height:22%;
+  background:rgba(217,178,106,.5);
+}
+.stats div:first-child::before{display:none}
+.stats b{
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.01em;
+  background:linear-gradient(180deg,#fbf0d6,#e2c084 62%,#c9a15f);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;
+}
+.stats span{letter-spacing:.2em;font-size:11px;color:rgba(217,230,222,.58);margin-top:14px}
+
+/* ---------- 媒体：统一内描边 ---------- */
+.media,.zone figure,.cast-card,.tava,.upload,.hero-poster img{
+  box-shadow:inset 0 0 0 1px rgba(12,59,52,.10);
+}
+.media,.zone,.cast-card{border-radius:1px}
+.media img,.zone img,.cast-card img{filter:saturate(.97) contrast(1.02)}
+.media::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,59,52,.06),transparent 26%);
+  opacity:0;transition:opacity .6s var(--ease);
+}
+.media:hover::after{opacity:1}
+.media-caption{
+  letter-spacing:.1em;font-size:11px;
+  background:linear-gradient(0deg,rgba(8,37,31,.86),rgba(8,37,31,.10) 74%,transparent);
+  padding:16px 18px 14px;
+}
+
+/* ---------- 创区卡 ---------- */
+.zone{border-color:var(--line);background:var(--paper-warm)}
+.zone:hover{
+  transform:translateY(-5px);
+  box-shadow:0 32px 60px -40px rgba(12,59,52,.55), inset 0 0 0 1px rgba(176,138,69,.28);
+}
+.zone figcaption{
+  background:rgba(8,37,31,.78);backdrop-filter:blur(6px);
+  border:1px solid rgba(217,178,106,.32);
+  letter-spacing:.2em;font-size:10px;padding:5px 9px;
+}
+.zone-body h3{letter-spacing:.08em}
+.zone-tag{letter-spacing:.16em;font-size:10.5px}
+
+/* ---------- 时间线 ---------- */
+.timeline{border-top:1px solid var(--line-gold-d)}
+.tl-item{border-bottom:1px solid rgba(217,178,106,.13);padding:28px 0}
+.tl-item .date{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+
+/* ---------- 曲目单 ---------- */
+.tracks{border-top:1px solid var(--line)}
+.track{border-bottom:1px solid var(--line)}
+.track:hover{background:rgba(217,178,106,.10)}
+.tno{font-variant-numeric:tabular-nums;letter-spacing:.14em}
+.tmain b{letter-spacing:.06em}
+
+/* ---------- 表单 ---------- */
+.field input,.field select,.field textarea{
+  background:#fffdf7;border-color:var(--line);border-radius:1px;
+}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--gold-3);box-shadow:0 0 0 3px rgba(176,138,69,.13);
+}
+.field label{letter-spacing:.16em;font-size:11px;color:var(--ink-2)}
+.upload{border-color:rgba(12,59,52,.2);background:#fffdf7}
+
+/* ---------- 文档页 ---------- */
+.doc .note{border-left-width:1px;background:linear-gradient(90deg,rgba(217,178,106,.14),rgba(217,178,106,.03))}
+
+/* ---------- CTA ---------- */
+.cta{box-shadow:inset 0 0 0 1px rgba(217,178,106,.18)}
+.cta::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(217,178,106,.24),transparent 30%);opacity:.5}
+.cta-in{position:relative;z-index:1}
+
+/* ---------- 页脚 ---------- */
+.foot{border-top:1px solid var(--line-gold-d)}
+.foot h4{letter-spacing:.26em;font-size:10.5px}
+.foot ul li{letter-spacing:.02em}
+.foot-bottom{letter-spacing:.04em;color:rgba(217,230,222,.42)}
+
+/* ---------- 提示条 ---------- */
+.flag{border-color:var(--line-gold);background:rgba(217,178,106,.07);letter-spacing:.12em}
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(12,59,52,.24);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(176,138,69,.6);background-clip:content-box}
+
+/* ---------- 焦点可见 ---------- */
+:focus-visible{outline:1px solid var(--gold-3);outline-offset:3px}
+/* ============================================================
+   第二轮：图像统一（节目册双色调）+ 金色收敛
+   ============================================================ */
+
+/* 嘉宾卡：默认统一成青绿单色，hover 回彩 —— 节目册做法 */
+.cast-card img{filter:grayscale(.94) contrast(1.06) brightness(.95)}
+.cast-card::before{
+  background:linear-gradient(168deg,rgba(28,112,94,.30),rgba(12,59,52,.44));
+  mix-blend-mode:multiply;
+}
+.cast-card{box-shadow:inset 0 0 0 1px rgba(217,178,106,.12)}
+.cast-card:hover img{
+  filter:grayscale(.12) contrast(1.03) brightness(1.02);
+  transform:scale(1.045);
+}
+.cast-info .role{letter-spacing:.24em;font-size:10px;opacity:.9}
+.cast-info .name{letter-spacing:.14em}
+
+/* 曲目头像：圆形改方形，统一色调 */
+.tava{border-radius:1px;box-shadow:inset 0 0 0 1px var(--line)}
+.tava img{filter:grayscale(.55) contrast(1.04) sepia(.08)}
+.track:hover .tava img{filter:none}
+
+/* 通用照片：轻微去饱和，统一到同一支调子 */
+.media img,.zone img,.cta img,.hero-poster img{filter:saturate(.94) contrast(1.03)}
+
+/* 数字：从亮金渐变收敛为哑光米金 */
+.stats b{
+  background:none;-webkit-text-fill-color:currentColor;color:#ece0c2;
+  letter-spacing:.015em;
+}
+.stats span{color:rgba(217,230,222,.62)}
+
+/* 按钮：降低高光强度 */
+.btn-gold{
+  background:linear-gradient(180deg,#dfba79 0%,#d5ac62 48%,#c99f54 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 12px 30px -22px rgba(176,138,69,.8);
+}
+.btn-gold:hover{
+  background:linear-gradient(180deg,#eccd97 0%,#e0b873 48%,#d4a860 100%);
+}
+.nav-cta{background:linear-gradient(180deg,#dfba79,#cfa458)}
+
+/* 纸颗粒再收一点 */
+body::before{opacity:.062}
+
+/* 深色分区：行线与 hover */
+.tl-item{transition:background .5s var(--ease)}
+.tl-item:hover{background:rgba(217,178,106,.05)}
+.step,.tl-item{padding-block:30px}
+
+/* 嘉宾标签在浅色衣料上的可读性 */
+.cast-info .role{text-shadow:0 1px 10px rgba(6,28,24,.95),0 0 2px rgba(6,28,24,.9)}
+.cast-info .name{text-shadow:0 2px 16px rgba(6,28,24,.55)}
