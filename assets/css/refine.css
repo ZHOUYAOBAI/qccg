@@ -247,3 +247,12 @@ body::before{opacity:.062}
 /* 深色页头的正文提亮，避免压在深绿上发灰 */
 .page-head .lead,.on-dark .lead{color:rgba(226,238,231,.82)}
 .page-head .small,.on-dark .small{color:rgba(217,230,222,.66)}
+
+/* 嘉宾卡：真双色调（明度来自照片，颜色来自青绿底），四张彻底统一 */
+.cast-card{background:linear-gradient(168deg,#8aa79d 0%,#54746a 44%,#243c37 100%);isolation:isolate}
+.cast-card img{
+  mix-blend-mode:luminosity;opacity:.94;
+  filter:contrast(1.05) brightness(1.09);
+}
+.cast-card:hover img{mix-blend-mode:normal;opacity:1;filter:contrast(1.02) saturate(.98)}
+.cast-card::before{background:linear-gradient(168deg,rgba(20,90,76,.16),rgba(12,59,52,.34));mix-blend-mode:multiply;opacity:.85}
