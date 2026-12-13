@@ -2,8 +2,12 @@
 (function () {
   const nav = document.querySelector('.nav');
   const onScroll = () => {
-    if (!nav) return;
-    nav.classList.toggle('is-solid', window.scrollY > 24);
+    const y = window.scrollY;
+    if (nav) nav.classList.toggle('is-solid', y > 24);
+    /* 首屏里先收起悬浮播放键，别压住报名与倒计时 */
+    const hero = document.querySelector('.hero');
+    if (hero) document.body.classList.toggle('past-hero', y > hero.offsetHeight * 0.82);
+    else document.body.classList.add('past-hero');
   };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });

@@ -1,7 +1,7 @@
 
   .orb{position:relative;height:100svh;min-height:620px;overflow:hidden;
     background:radial-gradient(120% 90% at 72% 38%,#0e3d35 0%,#0a2e28 44%,#08251f 80%);}
-  [data-globe] > canvas{position:absolute;inset:0;display:block;cursor:grab;touch-action:none;z-index:1}
+  [data-globe] > canvas{position:absolute;inset:0;display:block;cursor:grab;touch-action:pan-y;z-index:1}
   [data-globe] > canvas.dragging{cursor:grabbing}
   .orb-copy{position:absolute;left:6vw;top:50%;transform:translateY(-50%);z-index:2;max-width:33em}
   .orb-kicker{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;color:#c9a15f;text-transform:uppercase}

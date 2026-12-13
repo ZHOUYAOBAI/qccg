@@ -499,21 +499,43 @@
       spin = 0.0004; targetSpin = 0.0004;
     }
 
+    /* 触屏手势：横向拖动转球，纵向滑屏交给页面滚动，避免球把页面锁死 */
+    let startX = 0, startY = 0, gesture = null;
     cv.addEventListener('pointerdown', e => {
-      dragging = true; lastX = e.clientX; lastY = e.clientY;
-      cv.classList.add('dragging');
-      cv.setPointerCapture(e.pointerId);
+      startX = lastX = e.clientX; startY = lastY = e.clientY;
+      velY = 0; velX = 0;
+      if (e.pointerType === 'mouse'){
+        gesture = 'drag'; dragging = true;
+        cv.classList.add('dragging');
+        try { cv.setPointerCapture(e.pointerId); } catch(_){}
+      } else {
+        gesture = 'pending'; dragging = false;
+      }
     });
     cv.addEventListener('pointermove', e => {
       if (W > 900) targetSpin = 0.0009 + (e.clientX / W - 0.5) * 0.005;
+      if (e.pointerType !== 'mouse' && gesture === 'pending'){
+        const adx = Math.abs(e.clientX - startX), ady = Math.abs(e.clientY - startY);
+        if (adx < 8 && ady < 8) return;            // 指头还没走够，先不动
+        if (ady >= adx){ gesture = 'scroll'; return; }  // 竖向手势：让页面滚
+        gesture = 'drag'; dragging = true;
+        cv.classList.add('dragging');
+        lastX = e.clientX; lastY = e.clientY;
+        try { cv.setPointerCapture(e.pointerId); } catch(_){}
+        return;
+      }
       if (!dragging) return;
       const dx = e.clientX - lastX, dy = e.clientY - lastY;
       lastX = e.clientX; lastY = e.clientY;
       ry += dx * 0.006; rx += dy * 0.004;
       velY = dx * 0.0006; velX = dy * 0.0004;
+      if (Math.abs(dy) > 2) rx = Math.max(-0.55, Math.min(0.55, rx));
     });
-    ['pointerup','pointercancel','pointerleave'].forEach(ev => {
-      cv.addEventListener(ev, () => { dragging = false; cv.classList.remove('dragging'); });
+    ['pointerup','pointercancel','pointerleave','pointerout'].forEach(ev => {
+      cv.addEventListener(ev, () => {
+        if (gesture === 'pending' || gesture === 'drag'){ dragging = false; cv.classList.remove('dragging'); }
+        gesture = null;
+      });
     });
 
     window.addEventListener('resize', resize);
