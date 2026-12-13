@@ -58,7 +58,7 @@
       pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
     }
 
-    let ry = 1.05, rx = 0.12, spin = 0.0009, targetSpin = 0.0009;
+    let ry = 1.32, rx = 0.12, spin = 0.00065, targetSpin = 0.00065;
     let dragging = false, lastX = 0, lastY = 0, velY = 0, velX = 0;
 
     function resize(){
@@ -189,16 +189,18 @@
       });
     }
 
-    /* ---------- 湖南 / 云南：区域放大 + 引线标签 ---------- */
+    /* ---------- 湖南 / 云南：区域光斑 + 引线标签（云南为主视觉） ---------- */
     function hotZones(){
       HOT.forEach((z, zi) => {
+        const focus = z.name === '云南';
         const q = project(v3(z.c[0], z.c[1]));
-        if (q.z >= 0.30) return;
-        const k = Math.max(.72, Math.min(1, (0.14 - q.z) / 0.34));
-        const rad = R * 0.225 * q.s;
+        if (q.z >= 0.34) return;
+        const vis = Math.max(0, Math.min(1, (0.34 - q.z) / 0.12));
+        const k = Math.max(.55, Math.min(1, (0.10 - q.z) / 0.30)) * vis;
+        const rad = R * (focus ? 0.30 : 0.225) * q.s;
 
         const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, rad);
-        g.addColorStop(0, 'rgba(' + z.col + ',' + (0.20 * k).toFixed(3) + ')');
+        g.addColorStop(0, 'rgba(' + z.col + ',' + ((focus ? 0.30 : 0.20) * k).toFixed(3) + ')');
         g.addColorStop(.55, 'rgba(' + z.col + ',' + (0.075 * k).toFixed(3) + ')');
         g.addColorStop(1, 'rgba(' + z.col + ',0)');
         ctx.save();
@@ -208,12 +210,20 @@
         ctx.restore();
 
         // 放大范围环
-        const rr = R * 0.088 * q.s;
+        const rr = R * (focus ? 0.102 : 0.088) * q.s;
         ctx.setLineDash([3, 4]);
         ctx.beginPath(); ctx.arc(q.x, q.y, rr, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.34 * k).toFixed(3) + ')';
-        ctx.lineWidth = .9; ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + z.col + ',' + ((focus ? 0.46 : 0.34) * k).toFixed(3) + ')';
+        ctx.lineWidth = focus ? 1.2 : .9; ctx.stroke();
         ctx.setLineDash([]);
+
+        // 云南：向外扩散的呼吸环
+        if (focus){
+          const pr = (t * 0.42) % 1;
+          ctx.beginPath(); ctx.arc(q.x, q.y, rr + pr * R * 0.20, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(242,223,182,' + (0.40 * (1 - pr) * vis).toFixed(3) + ')';
+          ctx.lineWidth = 1.1; ctx.stroke();
+        }
 
         // 四角刻线
         [-.79, .79].forEach(a => {
@@ -228,17 +238,64 @@
         });
 
         if (hero.classList.contains('orb--embed')) return;   // 首页嵌入版只留光斑
-        // 球外注记（无底色）：上方 / 下方
-        const right = zi === 0;
-        const tx = right ? CX + R * 0.62 : CX - R * 0.66;
-        const ty = right ? CY - R * 1.02 : CY + R * 1.03;
-        const ex2 = right ? tx - 7 : tx + 7;
 
-        // 径向引出：先沿球心→区域方向走到球缘外，再折向注记，避免横穿球面
         const dx0 = q.x - CX, dy0 = q.y - CY;
         const dl0 = Math.hypot(dx0, dy0) || 1;
         const rimX = CX + dx0 / dl0 * R * 1.012;
         const rimY = CY + dy0 / dl0 * R * 1.012;
+
+        if (focus){
+          /* ---- 云南：主视觉注记（球外左侧，最大字号 + 发光） ---- */
+          const mob = W < 720;
+          const fs = mob ? Math.max(19, R * 0.22) : 44;
+          const tx = mob ? CX : CX - R * 1.12;
+          const ty = mob ? CY - R * 1.0 - 26 : CY - R * 0.52;
+
+          // 标签右侧锚点（不拉长引线，避免横穿球面）
+          if (!mob){
+            ctx.beginPath(); ctx.arc(tx + 30, ty - 14, 2.4, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(242,223,182,' + (0.85 * vis).toFixed(3) + ')'; ctx.fill();
+          }
+
+          // 左侧竖线装饰
+          if (!mob){
+            ctx.beginPath(); ctx.moveTo(tx + 22, ty - 42); ctx.lineTo(tx + 22, ty + 36);
+            ctx.strokeStyle = 'rgba(242,223,182,' + (0.46 * vis).toFixed(3) + ')';
+            ctx.lineWidth = 1.4; ctx.stroke();
+          }
+
+          ctx.textAlign = mob ? 'center' : 'right';
+          ctx.save();
+          ctx.shadowColor = 'rgba(217,178,106,.75)';
+          ctx.shadowBlur = 26;
+          ctx.font = '700 ' + fs + 'px "PingFang SC", system-ui, sans-serif';
+          ctx.fillStyle = 'rgba(248,236,208,' + (0.99 * vis).toFixed(3) + ')';
+          ctx.fillText('云南', tx, ty);
+          ctx.restore();
+
+          ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = 'rgba(242,223,182,' + (0.62 * vis).toFixed(3) + ')';
+          ctx.fillText('Y U N N A N   ·   1 6   C I T I E S', tx, ty + (mob ? 18 : 22));
+
+          if (!mob){
+            ctx.font = '600 11px "PingFang SC", system-ui, sans-serif';
+            ctx.fillStyle = 'rgba(247,234,203,' + (0.78 * vis).toFixed(3) + ')';
+            ctx.fillText('创区启动中 · 十六州市联动', tx, ty + 42);
+          }
+
+          ctx.beginPath(); ctx.arc(q.x, q.y, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(247,234,203,' + (0.95 * vis).toFixed(3) + ')'; ctx.fill();
+          ctx.beginPath(); ctx.arc(q.x, q.y, 7.4, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(242,223,182,' + (0.40 * vis).toFixed(3) + ')';
+          ctx.lineWidth = .8; ctx.stroke();
+          return;
+        }
+
+        /* ---- 湖南：常规注记 ---- */
+        const tx = CX + R * 0.62;
+        const ty = CY - R * 1.02;
+        const ex2 = tx - 7;
+
         if (dl0 < R * 0.995) {
           ctx.beginPath();
           ctx.moveTo(q.x, q.y); ctx.lineTo(rimX, rimY);
@@ -252,11 +309,10 @@
         ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.15 * k).toFixed(3) + ')';
         ctx.lineWidth = .8; ctx.stroke();
 
-        ctx.beginPath(); ctx.moveTo(ex2, ty - 4); ctx.lineTo(tx + (right ? 4 : -4), ty - 4);
+        ctx.beginPath(); ctx.moveTo(ex2, ty - 4); ctx.lineTo(tx - 4, ty - 4);
         ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.34 * k).toFixed(3) + ')';
         ctx.stroke();
 
-        // 球缘引出处加一个小刻点，强化仪表感
         ctx.beginPath(); ctx.arc(rimX, rimY, 1.6, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(' + z.col + ',' + (0.5 * k).toFixed(3) + ')'; ctx.fill();
 
@@ -266,13 +322,13 @@
         ctx.strokeStyle = 'rgba(' + z.col + ',' + (0.30 * k).toFixed(3) + ')';
         ctx.lineWidth = .7; ctx.stroke();
 
-        ctx.textAlign = right ? 'left' : 'right';
+        ctx.textAlign = 'left';
         ctx.font = '600 15px "PingFang SC", system-ui, sans-serif';
         ctx.fillStyle = 'rgba(' + z.col + ',' + (0.96 * k).toFixed(3) + ')';
-        ctx.fillText(z.name, tx + (right ? 6 : -6), ty);
+        ctx.fillText(z.name, tx, ty);
         ctx.font = '8.5px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.fillStyle = 'rgba(' + z.col + ',' + (0.42 * k).toFixed(3) + ')';
-        ctx.fillText(z.en + ' · ' + String(z.n).padStart(2, '0') + ' CITIES', tx + (right ? 6 : -6), ty + 11);
+        ctx.fillText(z.en + ' · ' + String(z.n).padStart(2, '0') + ' CITIES', tx, ty + 11);
       });
     }
 
@@ -414,7 +470,7 @@
 
       // 球内读数
       if (!hero.classList.contains('orb--embed')){
-        const lonNow = ((113 - ry * 57.3) % 360 + 540) % 360 - 180;
+        const lonNow = ((177.2 - ry * 57.3) % 360 + 540) % 360 - 180;
         ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(190,228,212,.26)';
