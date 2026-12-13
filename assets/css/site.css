@@ -456,3 +456,20 @@ section{position:relative}
   .js .page-head .wrap>:nth-child(4){animation-delay:.44s}
 }
 @keyframes ynDraw{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
+
+
+/* ---------- 导航状态徽标（云南创区 · 启动中） ---------- */
+.nav-links a.has-badge{display:inline-flex;align-items:center;gap:7px}
+.nav-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 6px 1px;border:1px solid rgba(217,178,106,.45);border-radius:2px;
+  font-size:9px;letter-spacing:.08em;line-height:1.4;color:var(--gold);
+  transform:translateY(-1px);white-space:nowrap;
+  background:rgba(217,178,106,.07);
+}
+.nav-badge::before{
+  content:"";width:4px;height:4px;border-radius:50%;background:#57cfa6;
+  box-shadow:0 0 6px rgba(87,207,166,.9);animation:badgePulse 2.4s ease-in-out infinite;
+}
+@keyframes badgePulse{0%,100%{opacity:.4}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.nav-badge::before{animation:none;opacity:.9}}

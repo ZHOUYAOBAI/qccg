@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>云南创区 ·《青春创·歌》</title>
-<meta name="description" content="《青春创·歌》云南创区筹备中：覆盖 16 个州市的在地采风、原创作品征集与州市展演，把云南的民族音乐、方言与山水写进歌里。">
+<meta name="description" content="《青春创·歌》云南创区启动中：覆盖 16 个州市的在地采风、原创作品征集与州市展演，把云南的民族音乐、方言与山水写进歌里。">
 <link rel="icon" href="assets/img/favicon-64.png" sizes="64x64">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon-180.png">
 <link rel="stylesheet" href="assets/css/site.css">
@@ -31,6 +31,34 @@
   .contact-card .who{font-family:var(--serif);font-size:20px;letter-spacing:.06em}
   .contact-card .tel{display:block;margin-top:10px;font-size:17px;color:var(--jade);letter-spacing:.04em}
   .contact-card .role{margin-top:6px;font-size:12px;letter-spacing:.12em;color:var(--ink-3)}
+
+  .coop-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;align-items:stretch}
+  .coop{position:relative;display:flex;flex-direction:column;padding:30px 26px 26px;background:#fff;
+    border:1px solid var(--paper-3);transition:transform .45s var(--ease-soft),box-shadow .45s var(--ease-soft)}
+  .coop:hover{transform:translateY(-4px);box-shadow:0 22px 48px rgba(12,59,52,.12)}
+  .coop .tag{font-size:10.5px;letter-spacing:.2em;color:var(--gold-3)}
+  .coop h3{font-family:var(--serif);font-size:24px;letter-spacing:.05em;margin:12px 0 8px;color:var(--ink)}
+  .coop .who{font-size:12px;line-height:1.85;color:var(--ink-3);min-height:3.7em}
+  .coop ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:9px}
+  .coop li{position:relative;padding-left:14px;font-size:13.5px;line-height:1.75;color:var(--ink-2)}
+  .coop li::before{content:"";position:absolute;left:0;top:.66em;width:5px;height:1px;background:var(--gold-3)}
+  .coop .go{margin-top:auto;padding-top:24px;display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;letter-spacing:.1em;color:var(--jade)}
+  .coop .go::after{content:"→";transition:transform .3s var(--ease)}
+  .coop:hover .go::after{transform:translateX(4px)}
+  .coop--dark{background:var(--forest);border-color:var(--forest)}
+  .coop--dark:hover{background:var(--forest-2)}
+  .coop--dark .tag{color:var(--gold)}
+  .coop--dark h3{color:#fff}
+  .coop--dark .who{color:rgba(217,230,222,.55)}
+  .coop--dark li{color:rgba(233,242,236,.78)}
+  .coop--dark li::before{background:var(--gold)}
+  .coop--dark .go{color:var(--gold-2)}
+  .coop-flow{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;
+    font-size:12.5px;letter-spacing:.06em;color:var(--ink-3)}
+  .coop-flow b{color:var(--ink);font-weight:600}
+  .coop-flow .arw{color:var(--gold-3)}
+  @media (max-width:860px){.coop-grid{grid-template-columns:1fr}.coop .who{min-height:0}}
   @media (max-width:860px){.yn-grid{grid-template-columns:repeat(2,1fr)}.steps,.contact-row{grid-template-columns:1fr}}
 </style>
 </head>
@@ -45,7 +73,7 @@
       <a href="index.html#format">赛制</a>
       <a href="index.html#cast">主创</a>
       <a href="index.html#theme">主题曲</a>
-      <a href="yunnan.html">云南创区</a>
+      <a class="has-badge" href="yunnan.html">云南创区<span class="nav-badge">启动中</span></a>
     </nav>
     <a class="nav-cta" href="signup.html">报名参演</a>
   </div>
@@ -63,13 +91,13 @@
   </svg>
   <div class="wrap">
     <p class="crumb" style="color:rgba(217,230,222,.55);letter-spacing:.16em;font-size:12px">青春创·歌 / 城市创区 / 云南</p>
-    <h1 class="h1" style="margin:18px 0 18px">把云南唱进歌里<br>云南创区 · 筹备中</h1>
+    <h1 class="h1" style="margin:18px 0 18px">把云南唱进歌里<br>云南创区 · 启动中</h1>
     <p class="lead" style="max-width:46em">从滇池到洱海，从哈尼梯田到梅里雪山。云南创区计划以 16 个州市为版图，先把民族音乐、方言与山水采回来，再写成歌，最后在云南的实景里唱出来。</p>
     <div class="hero-actions" style="margin-top:34px">
       <a class="btn btn-gold btn-arrow" href="signup.html">报名云南创区</a>
       <a class="btn btn-line" href="#plan">看创区计划</a>
     </div>
-    <p class="small" style="margin-top:22px;color:rgba(217,230,222,.6)">云南创区的展演时间、场地与报名截止，以主办方与合作方正式公告为准。</p>
+    <p class="small" style="margin-top:22px;color:rgba(217,230,222,.6)">云南创区已进入启动阶段，16 个州市的展演时间、场地与报名截止，以主办方与合作方正式公告为准。</p>
   </div>
 </section>
 
@@ -132,10 +160,73 @@
   </div>
 </section>
 
-<section class="pad" id="contact">
+
+<section class="pad" id="coop">
   <div class="wrap">
     <div class="sec-head" data-reveal>
       <div class="sec-num">03</div>
+      <div>
+        <span class="kicker">Partnership</span>
+        <h2 class="h2" style="text-wrap:balance">三种方式，把云南创区一起做起来</h2>
+        <p class="lead">云南创区面向高校、文旅部门与品牌方开放合作。不是挂名，是要一起把在地音乐做成能展演、能传播、能落地的事。</p>
+      </div>
+    </div>
+
+    <div class="coop-grid" data-reveal>
+      <div class="coop">
+        <span class="tag">Universities · 01</span>
+        <h3>高校合作</h3>
+        <p class="who">云南及全国高校音乐、传媒、艺术院系，校园音乐社团与独立乐队。</p>
+        <ul>
+          <li>共建原创音乐创作营，导师进校开工作坊</li>
+          <li>校园选拔直通云南创区初筛</li>
+          <li>学生实践、实习与志愿服务岗位</li>
+          <li>院系联合署名，优秀作品进节目展播</li>
+        </ul>
+        <a class="go" href="mailto:contact@yyxtv.com?subject=%E9%AB%98%E6%A0%A1%E5%90%88%E4%BD%9C%E6%84%8F%E5%90%91">提交院系合作意向</a>
+      </div>
+
+      <div class="coop">
+        <span class="tag">Culture &amp; Tourism · 02</span>
+        <h3>文旅部门合作</h3>
+        <p class="who">州市文旅局、文化馆、非遗保护中心、景区与文旅集团。</p>
+        <ul>
+          <li>联合主办州市展演单元</li>
+          <li>景区实景舞台与采风线路共建</li>
+          <li>城市文旅主题曲共创与授权使用</li>
+          <li>非遗音乐档案整理与青年传唱计划</li>
+        </ul>
+        <a class="go" href="mailto:contact@yyxtv.com?subject=%E6%96%87%E6%97%85%E5%90%88%E4%BD%9C%E5%AF%B9%E6%8E%A5">对接州市联办</a>
+      </div>
+
+      <div class="coop coop--dark">
+        <span class="tag">Partners · 03</span>
+        <h3>招商专区</h3>
+        <p class="who">品牌方、场地与设备、出行与旅拍、酒水饮料及本地生活服务。</p>
+        <ul>
+          <li>总冠名 / 行业赞助 / 赛区联名 / 指定用品</li>
+          <li>节目露出、内容植入、线下展演、直播口播</li>
+          <li>创区定制内容与城市快闪</li>
+          <li>具体权益与报价以正式招商方案为准</li>
+        </ul>
+        <a class="go" href="mailto:contact@yyxtv.com?subject=%E7%B4%A2%E5%8F%96%E6%8B%9B%E5%95%86%E6%89%8B%E5%86%8C">索取招商手册</a>
+      </div>
+    </div>
+
+    <div class="coop-flow" data-reveal>
+      <b>合作流程</b>
+      <span>意向登记</span><span class="arw">→</span>
+      <span>方案对接</span><span class="arw">→</span>
+      <span>签约落地</span>
+      <span style="margin-left:auto">商务合作 19330888038　contact@yyxtv.com</span>
+    </div>
+  </div>
+</section>
+
+<section class="pad" id="contact">
+  <div class="wrap">
+    <div class="sec-head" data-reveal>
+      <div class="sec-num">04</div>
       <div>
         <span class="kicker">Contact</span>
         <h2 class="h2">云南创区联系</h2>
