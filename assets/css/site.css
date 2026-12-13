@@ -342,3 +342,31 @@ section{position:relative}
 
 /* 提示条 */
 .flag{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border:1px solid rgba(217,178,106,.4);font-size:12px;letter-spacing:.1em;color:var(--gold-2)}
+/* ---------- 背景音乐 ---------- */
+.bgm{
+  position:fixed;right:22px;bottom:22px;z-index:70;
+  width:52px;height:52px;border-radius:50%;cursor:pointer;
+  display:grid;place-items:center;
+  background:rgba(12,59,52,.86);border:1px solid rgba(217,178,106,.45);
+  color:var(--gold-2);backdrop-filter:blur(8px);
+  transition:background .3s,border-color .3s,transform .3s,box-shadow .3s;
+}
+.bgm:hover{background:var(--forest-2);border-color:var(--gold);transform:translateY(-2px);box-shadow:0 12px 26px -14px rgba(0,0,0,.6)}
+.bgm .bgm-note{font-size:19px;line-height:1;transform:translateY(-1px)}
+.bgm .bgm-bars{display:none;align-items:flex-end;gap:3px;height:16px}
+.bgm .bgm-bars i{display:block;width:2.5px;height:6px;background:var(--forest);border-radius:1px;animation:bgmbar 1.1s ease-in-out infinite}
+.bgm .bgm-bars i:nth-child(2){animation-delay:.18s}
+.bgm .bgm-bars i:nth-child(3){animation-delay:.36s}
+@keyframes bgmbar{0%,100%{height:5px}50%{height:15px}}
+.bgm.is-on{background:var(--gold);border-color:var(--gold);color:var(--forest)}
+.bgm.is-on .bgm-note{display:none}
+.bgm.is-on .bgm-bars{display:flex}
+.bgm::after{
+  content:"背景音乐";position:absolute;right:calc(100% + 12px);top:50%;transform:translate(6px,-50%);
+  padding:7px 12px;border-radius:2px;background:rgba(12,59,52,.94);border:1px solid rgba(217,178,106,.35);
+  font-size:11.5px;letter-spacing:.14em;color:var(--gold-2);white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;
+}
+.bgm:hover::after{opacity:1;transform:translate(0,-50%)}
+@media (max-width:640px){.bgm{width:46px;height:46px;right:14px;bottom:14px}.bgm::after{display:none}}
+@media (prefers-reduced-motion:reduce){.bgm .bgm-bars i{animation:none;height:10px}}

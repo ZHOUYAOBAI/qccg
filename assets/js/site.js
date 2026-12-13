@@ -81,4 +81,36 @@
       if (fn) fn.textContent = '';
     });
   }
+
+  // 背景音乐
+  const bgmBtn = document.querySelector('[data-bgm]');
+  if (bgmBtn) {
+    const audio = new Audio('assets/audio/bgm.mp3');
+    audio.loop = true;
+    audio.preload = 'none';
+    audio.volume = 0;
+    const KEY = 'qccg-bgm';
+    let fade = null;
+    const fadeTo = (target, ms) => {
+      clearInterval(fade);
+      const step = (target - audio.volume) / (ms / 40);
+      fade = setInterval(() => {
+        audio.volume = Math.min(1, Math.max(0, audio.volume + step));
+        if (Math.abs(audio.volume - target) < 0.02) { audio.volume = target; clearInterval(fade); }
+      }, 40);
+    };
+    const mark = (on) => {
+      bgmBtn.classList.toggle('is-on', on);
+      bgmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    };
+    const start = () => audio.play().then(() => { fadeTo(0.42, 1800); mark(true); localStorage.setItem(KEY, 'on'); return true; }).catch(() => { mark(false); return false; });
+    const stop = () => { fadeTo(0, 600); setTimeout(() => audio.pause(), 620); mark(false); localStorage.setItem(KEY, 'off'); };
+    bgmBtn.addEventListener('click', () => { audio.paused ? start() : stop(); });
+    if (localStorage.getItem(KEY) === 'on') { start().catch(() => {}); }
+    document.addEventListener('click', function once(e) {
+      if (e.target.closest('[data-bgm]')) return;
+      if (localStorage.getItem(KEY) === 'on' && audio.paused) { start(); }
+      document.removeEventListener('click', once);
+    }, { once: true });
+  }
 })();
