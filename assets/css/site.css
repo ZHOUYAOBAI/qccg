@@ -33,6 +33,9 @@
   --wrap: 1240px;
   --gut: 32px;
   --ease: cubic-bezier(.22,.61,.36,1);
+  --ease-out: cubic-bezier(.22,1,.36,1);
+  --ease-in-out: cubic-bezier(.76,0,.24,1);
+  --ease-soft: cubic-bezier(.33,1,.68,1);
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -329,9 +332,22 @@ section{position:relative}
 @media (max-width:860px){.foot-grid{grid-template-columns:1fr 1fr}}
 
 /* ---------- 动效 ---------- */
-[data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-[data-reveal].in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){[data-reveal]{opacity:1;transform:none;transition:none}}
+/* 进场：容器不整体位移，改由内部元素按阅读顺序依次到位。
+   用 animation + backwards 而非 transition，避免覆盖卡片自身的 hover 过渡 */
+@keyframes rvIn{from{opacity:0;translate:0 22px}to{opacity:1;translate:none}}
+@media (prefers-reduced-motion:no-preference){
+  .js [data-reveal]>*{opacity:0;translate:0 22px}
+  .js [data-reveal].rv-leaf{opacity:0;translate:0 20px}
+  .js [data-reveal].in>*{
+    opacity:1;translate:none;
+    animation:rvIn .92s var(--ease-out) backwards;
+    animation-delay:calc(var(--i,0)*80ms);
+  }
+  .js [data-reveal].rv-leaf.in{opacity:1;translate:none;animation:rvIn .9s var(--ease-out) backwards}
+}
+@media (prefers-reduced-motion:reduce){
+  [data-reveal],[data-reveal]>*{opacity:1!important;translate:none!important}
+}
 
 /* 页面头部（内页） */
 .page-head{background:var(--forest);color:var(--mist);padding:calc(var(--nav-h) + clamp(56px,8vw,110px)) 0 clamp(48px,6vw,80px);position:relative;overflow:hidden}
@@ -373,3 +389,70 @@ section{position:relative}
 .bgm:hover::after{opacity:1;transform:translate(0,-50%)}
 @media (max-width:640px){.bgm{width:46px;height:46px;right:14px;bottom:14px}.bgm::after{display:none}}
 @media (prefers-reduced-motion:reduce){.bgm .bgm-bars i{animation:none;height:10px}}
+
+/* ============================================================
+   动效层
+   签名动效：首屏标题从基线后升起 + 主视觉落定 + 图片从左侧擦出
+   ============================================================ */
+.hero-title .ln{display:block;overflow:hidden;padding-bottom:.1em;margin-bottom:-.1em}
+.hero-title .ln>span{display:block}
+
+@keyframes lineUp{to{transform:none}}
+@keyframes heroRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:none}}
+@keyframes kvSettle{from{transform:scale(1.13)}to{transform:scale(1.07)}}
+@keyframes kvSettleMobile{from{transform:scale(1.05)}to{transform:scale(1)}}
+
+@media (prefers-reduced-motion:no-preference){
+  .js .hero-title .ln>span{transform:translateY(112%);animation:lineUp 1.05s var(--ease-out) .2s both}
+  .js .hero-copy .kicker{animation:heroRise .9s var(--ease-out) .46s both}
+  .js .hero-sub{animation:heroRise .9s var(--ease-out) .62s both}
+  .js .hero-p{animation:heroRise .9s var(--ease-out) .72s both}
+  .js .hero-actions{animation:heroRise .9s var(--ease-out) .84s both}
+  .js .hero-meta{animation:heroRise .9s var(--ease-out) .96s both}
+  .js .hero-bg img{animation:kvSettle 1.9s var(--ease-soft) both}
+  .js .hero-poster img{animation:kvSettleMobile 1.6s var(--ease-soft) both}
+}
+
+/* 图文照片：从左擦出，同时从 1.06 落回原位 */
+@media (prefers-reduced-motion:no-preference){
+  .js .split[data-reveal] .media{clip-path:inset(0 100% 0 0);transition:clip-path 1.15s var(--ease-in-out) .1s}
+  .js .split[data-reveal].in .media{clip-path:inset(0)}
+}
+
+/* 大图随滚动缓慢漂移（幅度小于 8%，不抢文字） */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    .cta>img{animation:ctaDrift linear both;animation-timeline:view();animation-range:entry 0% exit 100%}
+    @keyframes ctaDrift{
+      from{transform:scale(1.09) translateY(-2.2%)}
+      to{transform:scale(1.09) translateY(2.2%)}
+    }
+  }
+}
+
+/* 手感：按下要沉，指针移上去要有回答 */
+.btn{transition:transform 140ms var(--ease-out),background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)}
+.btn:active{transform:scale(.97)}
+.nav-cta{transition:transform 140ms var(--ease-out),background .3s,color .3s}
+.nav-cta:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){
+  .zone figure img{transition:transform 1.1s var(--ease-soft)}
+  .zone:hover figure img{transform:scale(1.045)}
+  .contact-card{transition:border-color .3s var(--ease),background .3s var(--ease)}
+  .contact-card:hover{border-color:var(--gold)}
+  .tracks li{transition:background .35s var(--ease)}
+  .yn-grid div{transition:background .35s var(--ease),color .35s,border-color .35s,translate .35s var(--ease-out)}
+  .yn-grid div:hover{translate:0 -2px}
+}
+
+/* 内页页头的入场：与首屏同一手法，轻一档 */
+@media (prefers-reduced-motion:no-preference){
+  .js .page-head .wrap>*,
+  .js .yn-head .wrap>*{animation:heroRise .85s var(--ease-out) both}
+  .js .yn-head .contour{animation:ynDraw 1.6s var(--ease-soft) both}
+  .js .page-head .wrap>:nth-child(1){animation-delay:.12s}
+  .js .page-head .wrap>:nth-child(2){animation-delay:.22s}
+  .js .page-head .wrap>:nth-child(3){animation-delay:.34s}
+  .js .page-head .wrap>:nth-child(4){animation-delay:.44s}
+}
+@keyframes ynDraw{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}

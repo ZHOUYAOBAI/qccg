@@ -8,8 +8,13 @@
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  // 进场
+  // 进场：段落内部按阅读顺序排队（--i 驱动 CSS 延迟）
   const els = document.querySelectorAll('[data-reveal]');
+  els.forEach((el) => {
+    const kids = Array.from(el.children);
+    if (!kids.length) { el.classList.add('rv-leaf'); return; }
+    kids.forEach((c, i) => c.style.setProperty('--i', Math.min(i, 5)));
+  });
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
@@ -19,10 +24,7 @@
         }
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    els.forEach((el, i) => {
-      el.style.transitionDelay = Math.min(i % 6, 5) * 60 + 'ms';
-      io.observe(el);
-    });
+    els.forEach((el) => io.observe(el));
   } else {
     els.forEach((el) => el.classList.add('in'));
   }
