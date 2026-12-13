@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon-180.png">
 <link rel="preload" as="image" href="assets/img/kv-hero.webp" imagesrcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" imagesizes="(max-width:900px) 390px, 100vw" fetchpriority="high">
 <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/hero-v2.css">
 </head>
 <body>
 
@@ -36,27 +37,52 @@
 
 <!-- 首屏 -->
 <section class="hero">
-  <div class="hero-bg">
-    <img fetchpriority="high" decoding="async" src="assets/img/kv-hero.webp" srcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" sizes="(max-width:900px) 390px, 100vw" width="1600" height="900" alt="《青春创·歌》音乐人全球招募令主视觉">
+  <div class="hero-bg" aria-hidden="true">
+    <img fetchpriority="high" decoding="async" src="assets/img/kv-hero.webp" srcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" sizes="100vw" width="1600" height="900" alt="">
   </div>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-beam" aria-hidden="true"><i></i><i></i></div>
+  <div class="hero-noise" aria-hidden="true"></div>
+  <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+
   <div class="hero-in">
-    <div class="hero-poster"><img fetchpriority="high" decoding="async" src="assets/img/kv-hero-800.webp" srcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" sizes="100vw" width="800" height="450" alt="《青春创·歌》音乐人全球招募令"></div>
     <div class="hero-copy">
-      <span class="kicker">湖南国际频道 × 湖南青春创文化 · 全球华语原创音乐综艺</span>
-      <h1 class="hero-title"><span class="ln"><span>青春<em>创</em>·歌</span></span></h1>
-      <p class="hero-sub">真唱 · 真创 · 一曲知一城</p>
+      <p class="hero-eyebrow">
+        <span class="line"></span>
+        <span>湖南国际频道 × 湖南青春创文化</span>
+        <span class="en">Global Chinese Original Music</span>
+      </p>
+      <h1 class="hero-title" aria-label="青春创·歌">
+        <span class="ch" style="--n:0">青</span><span class="ch" style="--n:1">春</span><span class="ch gold" style="--n:2">创</span><span class="ch dot" style="--n:3">·</span><span class="ch" style="--n:4">歌</span>
+        <span class="hero-seal" aria-hidden="true"><em>2026</em><i>首季</i></span>
+      </h1>
+      <p class="hero-sub">真唱 · 真创 · 一曲知一城<span class="hero-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
       <p class="hero-p">不拼流量，不卖故事，不搞剧本。只做一件事——把你的歌，放到该听的人耳朵里。首季面向全球华语原创音乐人开放，五大洲百城唱区，长沙、武汉、成都、漳州已落地。</p>
       <div class="hero-actions">
         <a class="btn btn-gold btn-arrow" href="signup.html">立即报名</a>
         <a class="btn btn-line" href="#zones">看创区现场</a>
       </div>
+      <div class="hero-countdown">
+        <span class="cd-label">主题曲征集 · 距截止</span>
+        <b class="cd-num" data-cd>—</b>
+        <a class="cd-link" href="signup.html#theme">投稿 →</a>
+      </div>
     </div>
   </div>
+
   <div class="hero-meta">
     <span>首季 <b>2026</b></span>
     <span>已落地 <b>长沙 · 武汉 · 成都 · 漳州</b></span>
     <span>播出 <b>湖南国际频道</b></span>
     <span>覆盖 <b>全球 100+ 国家和地区</b></span>
+  </div>
+  <div class="hero-zones" aria-label="创区状态">
+    <span class="hz-cap">City Zones · 2026</span>
+    <span class="hz"><b>长沙</b>已收官<i></i></span>
+    <span class="hz live"><b>武汉</b>展演中<i></i></span>
+    <span class="hz"><b>成都</b>12.16 启幕<i></i></span>
+    <span class="hz"><b>漳州</b>已启幕<i></i></span>
+    <span class="hz muted"><b>云南</b>筹备中<i></i></span>
   </div>
 </section>
 
@@ -382,5 +408,6 @@
   <span class="bgm-note" aria-hidden="true">♪</span>
 </button>
 <script src="assets/js/site.js"></script>
+  <script src="assets/js/hero-v2.js"></script>
 </body>
 </html>
