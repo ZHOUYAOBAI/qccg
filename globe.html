@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>document.documentElement.classList.add("js")</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球百城唱区 · 《青春创·歌》</title>
+<meta name="description" content="《青春创·歌》全球华语原创音乐综艺，五大洲百城唱区。长沙、武汉、成都、漳州、云南创区已落地，全球报名中。">
+<link rel="icon" href="assets/img/favicon-64.png" sizes="64x64">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+  .orb{position:relative;height:100svh;min-height:620px;overflow:hidden;
+    background:radial-gradient(120% 90% at 72% 38%,#0e3d35 0%,#0a2e28 42%,#08251f 78%);}
+  #globe{position:absolute;inset:0;display:block;cursor:grab;touch-action:none;z-index:1}
+  #globe.dragging{cursor:grabbing}
+  .orb-copy{position:absolute;left:6vw;top:50%;transform:translateY(-50%);z-index:2;max-width:33em}
+  .orb-kicker{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+  .orb-kicker::before{content:"";width:44px;height:1px;background:var(--gold);opacity:.8}
+  .orb h1{font-family:var(--serif);font-weight:600;font-size:clamp(38px,5.2vw,74px);line-height:1.14;letter-spacing:.02em;color:#fff;margin:22px 0 0}
+  .orb h1 em{font-style:normal;color:var(--gold-2)}
+  .orb-lead{margin-top:20px;font-size:14.5px;line-height:2;color:rgba(233,242,236,.66);max-width:27em}
+  .orb-stats{display:flex;gap:36px;margin-top:38px}
+  .orb-stats div b{display:block;font-family:var(--serif);font-size:32px;color:var(--gold-2);font-weight:500}
+  .orb-stats div span{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.2em;color:rgba(217,230,222,.45)}
+  .orb-hint{margin-top:34px;font-size:11.5px;letter-spacing:.14em;color:rgba(217,230,222,.38)}
+  .orb-cap{position:absolute;left:6vw;bottom:3.4vh;z-index:2;font-size:10px;letter-spacing:.16em;color:rgba(217,230,222,.3)}
+
+  .zones{padding:96px 0 110px;background:var(--paper)}
+  .zones-h{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;flex-wrap:wrap;margin-bottom:52px}
+  .zones-h h2{font-family:var(--serif);font-size:clamp(28px,3.4vw,44px);font-weight:600;color:var(--ink);line-height:1.25;letter-spacing:.01em}
+  .zones-h p{max-width:30em;font-size:14px;line-height:1.95;color:var(--ink-2)}
+  .zone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(12,59,52,.14);border-left:1px solid rgba(12,59,52,.14)}
+  .zone-cell{padding:26px 24px 30px;border-right:1px solid rgba(12,59,52,.14);border-bottom:1px solid rgba(12,59,52,.14)}
+  .zone-cell h3{font-size:11px;letter-spacing:.26em;color:var(--gold-3);text-transform:uppercase;margin-bottom:18px}
+  .zone-cell ul{list-style:none;display:grid;gap:11px}
+  .zone-cell li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:14px;color:var(--ink);border-bottom:1px dashed rgba(12,59,52,.12);padding-bottom:9px}
+  .zone-cell li:last-child{border:0}
+  .zone-cell em{font-style:normal;font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);white-space:nowrap}
+  .zone-cell em.on{color:var(--clay)}
+  .zone-cell em.live{color:var(--jade)}
+  .zones-note{margin-top:34px;font-size:12px;line-height:1.9;color:var(--ink-3);max-width:52em}
+
+  @media (max-width:900px){
+    .orb{height:94svh;min-height:560px}
+    .orb-copy{left:22px;right:22px;top:auto;bottom:9.5vh;transform:none;max-width:none}
+    .orb-kicker{font-size:10px;letter-spacing:.24em}
+    .orb h1{font-size:clamp(28px,8.2vw,40px);margin-top:16px}
+    .orb-lead{font-size:13px;line-height:1.9;margin-top:14px;max-width:none}
+    .orb-stats{gap:24px;margin-top:22px}
+    .orb-stats div b{font-size:25px}
+    .orb-hint{margin-top:18px;font-size:10.5px}
+    .orb-cap{left:22px;bottom:2.4vh;font-size:9.5px}
+    .zones{padding:64px 0 76px}
+    .zones-h{margin-bottom:34px;gap:18px}
+    .zone-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="index.html">
+      <img loading="lazy" decoding="async" src="assets/img/logo-white.webp" width="560" height="154" alt="青春创·歌">
+      <span class="brand-txt">青春创·歌</span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html#program">节目</a>
+      <a href="index.html#zones">创区</a>
+      <a href="globe.html" class="is-on">百城</a>
+      <a href="index.html#format">赛制</a>
+      <a href="index.html#cast">主创</a>
+      <a href="index.html#theme">主题曲</a>
+      <a class="has-badge" href="yunnan.html">云南创区<span class="nav-badge">启动中</span></a>
+    </nav>
+    <a class="nav-cta" href="signup.html">报名参演</a>
+  </div>
+</header>
+
+<section class="orb">
+  <canvas id="globe"></canvas>
+  <div class="orb-copy">
+    <p class="orb-kicker">Global · 100+ cities</p>
+    <h1>一首歌，<br>绕地球<em>一圈</em></h1>
+    <p class="orb-lead">从长沙到洛杉矶，从武汉到吉隆坡。百城唱区不是地图上的点，是同一时间、不同城市里正在发生的同一件事——有人写了一首自己的歌。</p>
+    <div class="orb-stats">
+      <div><b>05</b><span>已落地创区</span></div>
+      <div><b>16</b><span>云南州市</span></div>
+      <div><b>100+</b><span>覆盖国家与地区</span></div>
+    </div>
+    <p class="orb-hint">拖动地球旋转 · 松开后回到自转</p>
+  </div>
+  <p class="orb-cap">全球华语原创音乐 · 百城唱区示意（非精确地理）</p>
+</section>
+
+<section class="zones">
+  <div class="wrap">
+    <div class="zones-h">
+      <h2>百城唱区<br>正在生长</h2>
+      <p>唱区按大区滚动开放。落地先看主办方的制作与宣发资源，再看当地音乐人密度——不做只挂名的空城。</p>
+    </div>
+    <div class="zone-grid">
+      <div class="zone-cell">
+        <h3>中国</h3>
+        <ul>
+          <li>长沙<em class="on">已收官</em></li>
+          <li>武汉<em class="live">展演中</em></li>
+          <li>成都<em>12.16 启幕</em></li>
+          <li>漳州<em>已启幕</em></li>
+          <li>云南<em>启动中</em></li>
+          <li>深圳<em>已签约</em></li>
+        </ul>
+      </div>
+      <div class="zone-cell">
+        <h3>亚太</h3>
+        <ul>
+          <li>新加坡<em>筹备</em></li>
+          <li>吉隆坡<em>筹备</em></li>
+          <li>曼谷<em>意向</em></li>
+          <li>台北<em>筹备</em></li>
+          <li>东京<em>意向</em></li>
+          <li>首尔<em>意向</em></li>
+        </ul>
+      </div>
+      <div class="zone-cell">
+        <h3>大洋洲</h3>
+        <ul>
+          <li>悉尼<em>筹备</em></li>
+          <li>墨尔本<em>意向</em></li>
+          <li>奥克兰<em>筹备</em></li>
+        </ul>
+      </div>
+      <div class="zone-cell">
+        <h3>欧洲</h3>
+        <ul>
+          <li>伦敦<em>意向</em></li>
+          <li>巴黎<em>意向</em></li>
+          <li>柏林<em>意向</em></li>
+        </ul>
+      </div>
+      <div class="zone-cell">
+        <h3>北美</h3>
+        <ul>
+          <li>洛杉矶<em>筹备</em></li>
+          <li>旧金山<em>意向</em></li>
+          <li>温哥华<em>筹备</em></li>
+          <li>多伦多<em>意向</em></li>
+          <li>纽约<em>意向</em></li>
+        </ul>
+      </div>
+      <div class="zone-cell">
+        <h3>中东 · 非洲</h3>
+        <ul>
+          <li>迪拜<em>意向</em></li>
+          <li>伊斯坦布尔<em>意向</em></li>
+          <li>开罗<em>意向</em></li>
+          <li>约翰内斯堡<em>意向</em></li>
+          <li>开普敦<em>意向</em></li>
+        </ul>
+      </div>
+    </div>
+    <p class="zones-note">标注为「筹备」「意向」的城市尚未正式开区，具体启幕时间与报名通道以本页更新及官方公告为准。</p>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <img loading="lazy" decoding="async" src="assets/img/logo-white.webp" width="560" height="154" alt="青春创·歌">
+        <p>全球华语原创音乐综艺《青春创·歌》。湖南广播电视台国际频道播出，芒果TV直播专栏、游乐信TV、OtalkTV 同步收看。</p>
+      </div>
+      <div>
+        <h4>节目</h4>
+        <ul>
+          <li><a href="index.html#program">节目介绍</a></li>
+          <li><a href="index.html#zones">城市创区</a></li>
+          <li><a href="globe.html">全球百城</a></li>
+          <li><a href="index.html#format">赛制流程</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>参与</h4>
+        <ul>
+          <li><a href="signup.html">报名参演</a></li>
+          <li><a href="rules.html">报名参演规则</a></li>
+          <li><a href="signup.html#theme">主题曲征集</a></li>
+          <li><a href="yunnan.html">云南创区</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>联系</h4>
+        <ul>
+          <li><a href="tel:+8613099458998">陈老师 130 9945 8998</a></li>
+          <li><a href="tel:+8617787388800">白老师 177 8738 8800</a></li>
+          <li><a href="tel:+8613997209421">马老师 139 9720 9421</a></li>
+          <li><a href="sitemap.html">网站地图</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>主办：湖南青春创文化发展有限公司　联合打造：湖南广播电视台国际频道</span>
+      <span>© <span data-year>2026</span> 湖南青春创文化发展有限公司 · <a href="privacy.html">隐私政策</a> · <a href="terms.html">用户协议</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>document.querySelectorAll('[data-year]').forEach(e=>e.textContent=new Date().getFullYear())</script>
+<script>
+(function(){
+  const cv = document.getElementById('globe');
+  const hero = document.querySelector('.orb');
+  const ctx = cv.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0, CX = 0, CY = 0, R = 0, F = 0;
+
+  const CITIES = [
+    [112.98, 28.20, '长沙', 'done', 12],
+    [114.30, 30.59, '武汉', 'live', -4],
+    [104.07, 30.57, '成都', 'next', -20],
+    [117.65, 24.51, '漳州', 'next', 24],
+    [102.71, 25.05, '昆明', 'plan'],
+    [114.17, 22.32, '深圳', 'plan'],
+    [121.56, 25.03, '台北', 'plan'],
+    [103.85, 1.29, '新加坡', 'plan'],
+    [101.69, 3.14, '吉隆坡', 'plan'],
+    [151.21, -33.87, '悉尼', 'plan'],
+    [-118.24, 34.05, '洛杉矶', 'plan'],
+    [-123.12, 49.28, '温哥华', 'plan'],
+    [-0.13, 51.51, '伦敦', 'plan'],
+    [174.76, -36.85, '奥克兰', 'plan'],
+    [116.40, 39.90, '', 'plan'], [121.47, 31.23, '', 'plan'], [113.26, 23.13, '', 'plan'],
+    [106.55, 29.56, '', 'plan'], [108.94, 34.34, '', 'plan'], [120.15, 30.27, '', 'plan'],
+    [118.80, 32.06, '', 'plan'], [108.37, 22.82, '', 'plan'], [106.63, 26.65, '', 'plan'],
+    [100.27, 25.60, '', 'plan'], [100.50, 13.75, '', 'plan'], [139.69, 35.69, '', 'plan'],
+    [126.98, 37.57, '', 'plan'], [-122.42, 37.77, '', 'plan'], [-74.00, 40.71, '', 'plan'],
+    [-79.38, 43.65, '', 'plan'], [2.35, 48.86, '', 'plan'], [13.40, 52.52, '', 'plan'],
+    [144.96, -37.81, '', 'plan'], [55.27, 25.20, '', 'plan']
+  ];
+
+  const PALETTE = {
+    done:  {dot:'rgba(242,223,182,.95)', ring:'rgba(242,223,182,.55)', label:'rgba(242,223,182,.92)'},
+    live:  {dot:'#7ee0b8',               ring:'rgba(126,224,184,.55)', label:'rgba(126,224,184,.95)'},
+    next:  {dot:'rgba(217,178,106,.92)', ring:'rgba(217,178,106,.5)',  label:'rgba(217,178,106,.9)'},
+    plan:  {dot:'rgba(210,232,222,.72)', ring:'rgba(217,230,222,.32)', label:'rgba(217,230,222,.55)'},
+    echo:  {dot:'rgba(178,232,212,.82)', ring:'rgba(160,214,198,.30)', label:'rgba(217,230,222,.5)'}
+  };
+
+  const N = 2600, pts = [], GA = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < N; i++){
+    const y = 1 - (i / (N - 1)) * 2;
+    const r = Math.sqrt(1 - y * y);
+    const th = GA * i;
+    pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+  }
+
+  const cityPts = CITIES.map(([lon, lat, name, st, dy]) => {
+    const la = lat * Math.PI / 180, lo = lon * Math.PI / 180;
+    return {
+      v: [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)],
+      name, st, dy: dy || 0, phase: Math.random() * Math.PI * 2
+    };
+  });
+
+  let ry = 1.05, rx = 0.12, spin = 0.0009, targetSpin = 0.0009;
+  let dragging = false, lastX = 0, lastY = 0, velY = 0, velX = 0, t = 0;
+
+  function resize(){
+    const rect = hero.getBoundingClientRect();
+    W = rect.width; H = rect.height;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (W <= 900){
+      CX = W * 0.5; CY = H * 0.30; R = Math.min(W, H) * 0.268;
+    } else {
+      CX = W * 0.745; CY = H * 0.47; R = Math.min(W, H) * 0.288;
+    }
+    F = R * 6.2;
+  }
+
+  function project(v){
+    const cy = Math.cos(ry), sy = Math.sin(ry);
+    let x = v[0] * cy + v[2] * sy;
+    let z = -v[0] * sy + v[2] * cy;
+    const cx = Math.cos(rx), sx = Math.sin(rx);
+    let y = v[1] * cx - z * sx;
+    z = v[1] * sx + z * cx;
+    const s = F / (F + z * R);
+    return { x: CX + x * R * s, y: CY - y * R * s, z, s };
+  }
+
+  function draw(){
+    ctx.clearRect(0, 0, W, H);
+
+    const g = ctx.createRadialGradient(CX, CY, R * 0.35, CX, CY, R * 1.55);
+    g.addColorStop(0, 'rgba(38,150,126,.26)');
+    g.addColorStop(.48, 'rgba(31,133,113,.11)');
+    g.addColorStop(1, 'rgba(31,133,113,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(CX, CY, R * 1.55, 0, Math.PI * 2); ctx.fill();
+
+    // 轨道环
+    ctx.save();
+    ctx.setLineDash([2, 8]);
+    ctx.lineWidth = 1;
+    const oa = -0.30 + Math.sin(t * 0.18) * 0.05;
+    for (const k of [1, 0.72]){
+      ctx.beginPath();
+      ctx.ellipse(CX, CY, R * 1.30 * k, R * 0.30 * k, oa, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(242,223,182,' + (0.10 + k * 0.06).toFixed(3) + ')';
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 球面体积
+    ctx.save();
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+    const body = ctx.createRadialGradient(CX - R * 0.34, CY - R * 0.38, R * 0.05, CX, CY, R * 1.06);
+    body.addColorStop(0, 'rgba(52,176,146,.30)');
+    body.addColorStop(.52, 'rgba(22,102,88,.22)');
+    body.addColorStop(1, 'rgba(9,42,36,.40)');
+    ctx.fillStyle = body;
+    ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
+    ctx.restore();
+
+    // 球面反光
+    ctx.save();
+    ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.clip();
+    const lg = ctx.createLinearGradient(CX - R, CY - R, CX + R * 0.7, CY + R * 0.9);
+    lg.addColorStop(0, 'rgba(242,223,182,.18)');
+    lg.addColorStop(.40, 'rgba(242,223,182,0)');
+    lg.addColorStop(1, 'rgba(3,18,15,.22)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(CX - R, CY - R, R * 2, R * 2);
+    ctx.restore();
+
+    // 边缘光
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(CX, CY, R * 1.002, Math.PI * 0.98, Math.PI * 1.78);
+    ctx.strokeStyle = 'rgba(242,223,182,.34)'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(CX, CY, R * 1.002, Math.PI * 0.02, Math.PI * 0.72);
+    ctx.strokeStyle = 'rgba(120,210,182,.22)'; ctx.stroke();
+
+    // 城市连线（大圆）
+    const ARCS = [[0,1],[1,2],[2,3],[3,5],[5,4],[4,8],[8,9],[0,10],[1,11],[2,12],[4,7],[3,6],[6,13],[3,5]];
+    ARCS.forEach(([ia, ib], idx) => {
+      const A = cityPts[ia].v, B = cityPts[ib].v;
+      const dot = Math.max(-1, Math.min(1, A[0]*B[0] + A[1]*B[1] + A[2]*B[2]));
+      const om = Math.acos(dot), STEPS = 26;
+      let prev = null;
+      for (let i = 0; i <= STEPS; i++){
+        const tt = i / STEPS;
+        let v;
+        if (om < 1e-4) v = A;
+        else {
+          const s1 = Math.sin((1 - tt) * om) / Math.sin(om), s2 = Math.sin(tt * om) / Math.sin(om);
+          const lift = 1 + Math.sin(tt * Math.PI) * 0.055;
+          v = [(A[0]*s1 + B[0]*s2) * lift, (A[1]*s1 + B[1]*s2) * lift, (A[2]*s1 + B[2]*s2) * lift];
+        }
+        const q = project(v);
+        if (prev && prev.z < 0.06 && q.z < 0.06){
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = 'rgba(242,223,182,' + (0.05 + (0.06 - q.z) * 0.34).toFixed(3) + ')';
+          ctx.lineWidth = 0.9; ctx.stroke();
+        }
+        prev = q;
+      }
+      // 流动光点
+      const ft = ((t * 0.16 + idx * 0.13) % 1);
+      const s1 = Math.sin((1 - ft) * om) / Math.sin(om), s2 = Math.sin(ft * om) / Math.sin(om);
+      const lift = 1 + Math.sin(ft * Math.PI) * 0.055;
+      const fv = [(A[0]*s1 + B[0]*s2) * lift, (A[1]*s1 + B[1]*s2) * lift, (A[2]*s1 + B[2]*s2) * lift];
+      const fq = project(fv);
+      if (fq.z < 0.05){
+        ctx.beginPath(); ctx.arc(fq.x, fq.y, 1.9, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(242,223,182,.9)'; ctx.fill();
+      }
+    });
+
+    // 星尘
+    for (let i = 0; i < pts.length; i++){
+      const q = project(pts[i]);
+      const d = (q.z + 1) / 2;
+      const warm = (pts[i][1] + 1) / 2;
+      const a = 0.10 + d * d * 0.92;
+      const r = Math.round(150 + warm * 92);
+      const g = Math.round(206 - warm * 26);
+      const b = Math.round(186 - warm * 66);
+      const size = 0.8 + d * 1.9;
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',' + a.toFixed(3) + ')';
+      ctx.fillRect(q.x - size / 2, q.y - size / 2, size, size);
+    }
+
+    // 绕行光带
+    {
+      const phi = 0.55;
+      for (let i = 0; i < 96; i++){
+        const th = i * 0.062 + t * 0.30;
+        const y0 = 0, z0 = Math.cos(th), x0 = Math.sin(th);
+        const v = [x0, y0 * Math.cos(phi) - z0 * Math.sin(phi), y0 * Math.sin(phi) + z0 * Math.cos(phi)];
+        const q = project(v);
+        if (q.z > 0.12) continue;
+        const fade = 1 - i / 96;
+        const a = fade * fade * 0.95;
+        const sz = 1.1 + fade * 2.0;
+        ctx.beginPath(); ctx.arc(q.x, q.y, sz, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(242,223,182,' + a.toFixed(3) + ')';
+        ctx.fill();
+        if (i < 12){
+          ctx.beginPath(); ctx.arc(q.x, q.y, sz * 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(217,178,106,' + (a * 0.12).toFixed(3) + ')';
+          ctx.fill();
+        }
+      }
+    }
+
+    const placed = [];
+    cityPts.forEach(c => {
+      const q = project(c.v);
+      const p = PALETTE[c.st];
+      const front = q.z < 0.05;
+      const pulse = (Math.sin(t * 1.6 + c.phase) + 1) / 2;
+
+      if (front && c.st !== 'plan'){
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, 3 + pulse * 9, 0, Math.PI * 2);
+        ctx.strokeStyle = p.ring;
+        ctx.globalAlpha = (1 - pulse) * 0.6;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      if (front && c.st !== 'plan'){
+        const glow = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, 11);
+        glow.addColorStop(0, p.ring.replace(/[\d.]+\)$/, '0.55)'));
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(q.x, q.y, 11, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, front ? (c.st === 'plan' ? (c.name ? 2.0 : 1.5) : c.st === 'echo' ? 1.9 : 3.0) : 0.9, 0, Math.PI * 2);
+      ctx.fillStyle = front ? p.dot : 'rgba(217,230,222,.12)';
+      ctx.fill();
+
+      if (front && q.z < -0.46 && c.st !== 'plan' && c.name && W > 900){
+        let ly = q.y + 4 + c.dy;
+        while (placed.some(v => Math.abs(v - ly) < 15)) ly += 16;
+        placed.push(ly);
+        ctx.font = '11px "PingFang SC", system-ui, sans-serif';
+        ctx.fillStyle = p.label;
+        ctx.textAlign = 'left';
+        ctx.fillText(c.name, q.x + 8, ly);
+      }
+    });
+  }
+
+  function loop(){
+    t += 0.016;
+    if (!dragging){
+      ry += velY + spin; velY *= 0.94;
+      rx += velX; velX *= 0.94;
+      rx += (0.12 - rx) * 0.006;
+      spin += (targetSpin - spin) * 0.03;
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    spin = 0.0004; targetSpin = 0.0004;
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    cv.classList.add('dragging');
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (W > 900) targetSpin = 0.0009 + (e.clientX / W - 0.5) * 0.005;
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    ry += dx * 0.006; rx += dy * 0.004;
+    velY = dx * 0.0006; velX = dy * 0.0004;
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => {
+    cv.addEventListener(ev, () => { dragging = false; cv.classList.remove('dragging'); });
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  loop();
+})();
+</script>
+</body>
+</html>
