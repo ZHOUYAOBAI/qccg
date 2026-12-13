@@ -19,6 +19,8 @@
       ['楚雄',101.55,25.03],['红河',103.38,23.37],['文山',104.24,23.37],['西双版纳',100.80,22.01],
       ['大理',100.27,25.61],['德宏',98.58,24.44],['怒江',98.85,25.85],['迪庆',99.71,27.83]
     ];
+    /* 窄屏只标这些城市，避免球面被文字淹没 */
+    const KEY_CITIES = new Set(['北京','乌鲁木齐','新加坡','悉尼','伦敦','纽约','迪拜','开罗','圣保罗','墨西哥城','东京']);
     const WD = [
       ['北京',116.40,39.90],['上海',121.47,31.23],['广州',113.26,23.13],['成都',104.07,30.57],
       ['武汉',114.30,30.59],['台北',121.56,25.03],['乌鲁木齐',87.62,43.82],['哈尔滨',126.53,45.80],
@@ -436,14 +438,35 @@
           }
           ctx.beginPath(); ctx.arc(q.x, q.y, rad * q.s, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(' + col + ',.95)'; ctx.fill();
-          if (labeled && q.z < -0.42 && W > 720){
+          const narrow = W <= 720;
+          const wantLabel = labeled && (narrow ? (KEY_CITIES.has(name) && q.z < -0.58) : q.z < -0.42);
+          if (wantLabel && (!narrow || placed.length < 7)){
+            const fs = narrow ? 10.5 : 10.5;
+            ctx.font = fs + 'px "PingFang SC", system-ui, sans-serif';
+            const tw = ctx.measureText(name).width;
+            const rightSide = q.x + 7 + tw < W - 8;
+            const lx = rightSide ? q.x + 7 : q.x - 8 - tw;
             let ly = q.y + 4;
-            while (placed.some(v => Math.abs(v - ly) < 14)) ly += 15;
-            placed.push(ly);
-            ctx.font = '10.5px "PingFang SC", system-ui, sans-serif';
+            if (narrow){
+              /* 窄屏：挤在一起的城市名宁可不标，也不叠成一团 */
+              const clash = placed.some(v => Math.abs(v.y - ly) < 15 && (Math.abs(v.x - lx) < tw + 12 || Math.abs(v.x - q.x) < 42));
+              if (clash) return;
+            } else {
+              while (placed.some(v => Math.abs(v.y - ly) < 14)) ly += 15;
+            }
+            placed.push({x: lx, y: ly});
             ctx.textAlign = 'left';
-            ctx.fillStyle = 'rgba(214,232,224,.72)';
-            ctx.fillText(name, q.x + 7, ly);
+            if (narrow){
+              /* 描边打底，压在点阵与光斑上也能读 */
+              ctx.lineWidth = 2.6;
+              ctx.strokeStyle = 'rgba(8,37,31,.85)';
+              ctx.lineJoin = 'round';
+              ctx.strokeText(name, lx, ly);
+              ctx.fillStyle = 'rgba(238,247,242,.94)';
+            } else {
+              ctx.fillStyle = 'rgba(214,232,224,.72)';
+            }
+            ctx.fillText(name, lx, ly);
           }
         });
       };
