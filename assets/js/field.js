@@ -456,52 +456,80 @@
   window.addEventListener("resize", function(){ zoneUpdate(); });
   zoneUpdate();
 
-  /* ---------- 环境声 ---------- */
-  var soundBtn = $("#sound"), soundTxt = $("#soundTxt");
-  var actx = null, gain = null, nodes = [], playing = false;
-  function buildAudio(){
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if(!AC) return false;
-    actx = new AC();
-    gain = actx.createGain();
-    gain.gain.value = 0;
-    gain.connect(actx.destination);
-    var filter = actx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 420;
-    filter.Q.value = 2.2;
-    filter.connect(gain);
-    [55, 82.5, 110, 164.8].forEach(function(freq, i){
-      var osc = actx.createOscillator();
-      osc.type = i === 3 ? "sine" : "triangle";
-      osc.frequency.value = freq;
-      osc.detune.value = (i - 1.5) * 7;
-      var g2 = actx.createGain();
-      g2.gain.value = i === 3 ? .12 : .3;
-      osc.connect(g2); g2.connect(filter);
-      osc.start();
-      nodes.push(osc);
+  /* ---------- 背景音乐：循环 + 渐强进入 ---------- */
+  var bgmBtn = $("#sound"), bgmTxt = $("#soundTxt"), bgmEl = $("#bgm");
+  if(bgmEl && bgmBtn){
+    var BGM_VOL = .38;            // 目标音量：能听见但不压过人声内容
+    var BGM_FADE = 7000;          // 进站渐强时长（7 秒从 0 推到目标音量）
+    var BGM_KEY = "qccg-bgm-muted";
+    var bgmFade = null, bgmUnlocked = false, bgmGestureAt = -1e9;
+
+    bgmEl.loop = true;
+    bgmEl.volume = 0;
+    bgmEl.muted = true;           // 静音起播：绕过浏览器有声自动播放拦截
+
+    function bgmFadeTo(target, ms){
+      clearInterval(bgmFade);
+      var from = bgmEl.volume, t0 = performance.now();
+      bgmFade = setInterval(function(){
+        var k = clamp((performance.now() - t0) / Math.max(1, ms));
+        var e = k * k * (3 - 2 * k);            // smoothstep，起手更柔
+        bgmEl.volume = clamp(from + (target - from) * e);
+        if(k >= 1){ bgmEl.volume = clamp(target); clearInterval(bgmFade); bgmFade = null; }
+      }, 40);
+    }
+    function bgmMark(on){
+      bgmBtn.classList.toggle("on", on);
+      bgmBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      if(bgmTxt) bgmTxt.textContent = on ? "SOUND ON" : "SOUND OFF";
+    }
+    function bgmPlay(){
+      var p = bgmEl.play();
+      return p && p.then ? p.then(function(){ return true; }).catch(function(){ return false; }) : Promise.resolve(true);
+    }
+
+    bgmEl.addEventListener("playing", function(){ bgmMark(!bgmEl.muted); });
+    bgmEl.addEventListener("pause", function(){ bgmMark(false); });
+
+    // 首次交互：同步解除静音并开始渐强（不依赖 play() 的 Promise 时序）
+    function bgmUnlock(){
+      bgmGestureAt = performance.now();
+      if(bgmUnlocked) return;
+      bgmUnlocked = true;
+      if(sessionStorage.getItem(BGM_KEY) === "1") return;
+      bgmEl.muted = false;
+      var p = bgmPlay();
+      bgmFadeTo(BGM_VOL, BGM_FADE);
+      bgmMark(true);
+      if(p && p.catch){
+        p.catch(function(){ bgmEl.muted = true; bgmEl.volume = 0; bgmMark(false); });
+      }
+    }
+    ["pointerdown","touchstart","keydown","wheel","scroll"].forEach(function(t){
+      window.addEventListener(t, bgmUnlock, {capture:true, passive:true});
     });
-    var lfo = actx.createOscillator();
-    lfo.frequency.value = .07;
-    var lfoGain = actx.createGain();
-    lfoGain.gain.value = 140;
-    lfo.connect(lfoGain); lfoGain.connect(filter.frequency);
-    lfo.start();
-    nodes.push(lfo);
-    return true;
-  }
-  if(soundBtn){
-    soundBtn.addEventListener("click", function(){
-      if(!actx){ if(!buildAudio()) return; }
-      if(actx.state === "suspended") actx.resume();
-      playing = !playing;
-      soundBtn.classList.toggle("on", playing);
-      soundBtn.setAttribute("aria-pressed", playing ? "true" : "false");
-      if(soundTxt) soundTxt.textContent = playing ? "SOUND ON" : "SOUND OFF";
-      gain.gain.cancelScheduledValues(actx.currentTime);
-      gain.gain.linearRampToValueAtTime(playing ? .085 : 0, actx.currentTime + (playing ? 1.6 : .8));
+
+    bgmBtn.addEventListener("click", function(){
+      var justWoke = performance.now() - bgmGestureAt < 700;
+      if(!bgmEl.paused && !bgmEl.muted && !justWoke){        // 关：淡出后暂停
+        sessionStorage.setItem(BGM_KEY, "1");
+        bgmUnlocked = true;
+        bgmFadeTo(0, 800);
+        setTimeout(function(){
+          if(bgmEl.volume <= .02){ bgmEl.pause(); bgmEl.muted = true; bgmMark(false); }
+        }, 860);
+        return;
+      }
+      if(justWoke && !bgmEl.paused && !bgmEl.muted) return;  // 手势刚唤醒，忽略这次点击
+      sessionStorage.removeItem(BGM_KEY);                    // 开：重新渐强
+      bgmEl.muted = false;
+      bgmPlay();
+      bgmFadeTo(BGM_VOL, 2200);
+      bgmMark(true);
     });
+
+    if(sessionStorage.getItem(BGM_KEY) !== "1"){ bgmPlay(); } // 进站即静音起播，首次交互后渐强
+    bgmMark(false);
   }
 
   /* ---------- 锚点平滑（兼容） ---------- */
