@@ -90,7 +90,7 @@
       IC.x = e.clientX; IC.y = e.clientY; IC.in = true; IC.lastMove = performance.now();
     }, {passive: true});
     document.addEventListener("pointerdown", function(){
-      for(var i = 0; i < 7; i++) icSpawn(1);
+      for(var i = 0; i < 3; i++) icSpawn(1);
     }, {passive: true});
     document.addEventListener("mouseleave", function(){ if(performance.now() - (IC.lastMove || 0) > 600) IC_PTS.length = 0; });
 
@@ -110,13 +110,13 @@
         rot: (Math.random() - .5) * 1.1,
         rv: (Math.random() - .5) * 2.2,
         life: 0,
-        ttl: 1.45 + Math.random() * .95,
-        size: 22 + Math.random() * 9,
+        ttl: .82 + Math.random() * .46,
+        size: 18 + Math.random() * 7,
         c: IC_COL[key],
         c2: IC_HI[key],
         wob: Math.random() * 6.2832
       });
-      if(IC_NOTES.length > 110) IC_NOTES.splice(0, IC_NOTES.length - 110);
+      if(IC_NOTES.length > 56) IC_NOTES.splice(0, IC_NOTES.length - 56);
     }
 
     function icDrawNote(n, alpha){
@@ -158,18 +158,21 @@
       /* 笔锋采样 */
       if(moving){
         var lastP = IC_PTS[IC_PTS.length - 1];
-        if(!lastP || Math.abs(IC.x - lastP.x) + Math.abs(IC.y - lastP.y) > 1.4) IC_PTS.push({ x: IC.x, y: IC.y });
+        if(!lastP || Math.abs(IC.x - lastP.x) + Math.abs(IC.y - lastP.y) > 1.4) IC_PTS.push({ x: IC.x, y: IC.y, t: now });
       }
-      var maxLen = Math.round(58 + clamp(IC.sps * .10, 0, 50));
+      /* 笔锋只保留“刚刚划过”的一小段：按时间窗 + 点数上限双重裁剪 */
+      var IC_TRAIL_MS = 200;
+      while(IC_PTS.length && now - IC_PTS[0].t > IC_TRAIL_MS) IC_PTS.shift();
+      var maxLen = Math.round(12 + clamp(IC.sps * .035, 0, 12));
       while(IC_PTS.length > maxLen) IC_PTS.shift();
       if(IC.sps < 6 && IC_PTS.length > 2) IC_PTS.shift();
 
       /* 沿路径撒音符 */
-      if(IC.sps > 60 && moving){
+      if(IC.sps > 90 && moving){
         if(!IC_SPAWN.has){ IC_SPAWN.x = IC.x; IC_SPAWN.y = IC.y; IC_SPAWN.has = true; }
         var d = Math.hypot(IC.x - IC_SPAWN.x, IC.y - IC_SPAWN.y);
-        if(d > 30){
-          var steps = Math.min(3, Math.floor(d / 30));
+        if(d > 46){
+          var steps = Math.min(2, Math.floor(d / 46));
           for(var i = 1; i <= steps; i++){
             icSpawn(0);
             IC_SPAWN.x += (IC.x - IC_SPAWN.x) / (steps - i + 1);
@@ -194,7 +197,7 @@
         n.y += n.vy * dts;
         n.rot += n.rv * dts;
         var kk = n.life / n.ttl;
-        var al = (kk < .12 ? kk / .12 : 1) * (kk < .6 ? 1 : Math.pow((1 - kk) / .4, 1.6));
+        var al = (kk < .07 ? kk / .07 : 1) * (kk < .42 ? 1 : Math.pow((1 - kk) / .58, 2.1));
         icDrawNote(n, clamp(al, 0, 1));
       }
 
@@ -205,7 +208,7 @@
         var L = [], R = [];
         for(var q = 0; q < nPts; q++){
           var f = q / (nPts - 1);
-          var hw = .35 + 7.2 * Math.pow(f, 2.3);
+          var hw = .35 + 5.4 * Math.pow(f, 2.4);
           var pa = IC_PTS[Math.max(0, q - 1)], pb = IC_PTS[Math.min(nPts - 1, q + 1)];
           var ddx = pb.x - pa.x, ddy = pb.y - pa.y, dl = Math.hypot(ddx, ddy) || 1;
           var nx2 = -ddy / dl, ny2 = ddx / dl;
@@ -214,9 +217,9 @@
         }
         var g3 = icx.createLinearGradient(IC_PTS[0].x, IC_PTS[0].y, IC_PTS[nPts-1].x, IC_PTS[nPts-1].y);
         g3.addColorStop(0, "rgba(18,224,140,0)");
-        g3.addColorStop(.35, "rgba(120,255,120,.18)");
-        g3.addColorStop(.75, "rgba(217,255,61,.62)");
-        g3.addColorStop(1, "rgba(236,255,150,.95)");
+        g3.addColorStop(.38, "rgba(120,255,120,.16)");
+        g3.addColorStop(.76, "rgba(217,255,61,.52)");
+        g3.addColorStop(1, "rgba(240,255,170,.88)");
 
         function traceRibbon(){
           icx.beginPath();
@@ -235,9 +238,11 @@
           icx.closePath();
         }
 
+        var idleFade = clamp(1 - (now - (IC.lastMove || 0) - 60) / 240, 0, 1);
         icx.save();
-        icx.shadowColor = "rgba(217,255,61,.5)";
-        icx.shadowBlur = 16;
+        icx.globalAlpha = idleFade;
+        icx.shadowColor = "rgba(217,255,61,.45)";
+        icx.shadowBlur = 14;
         traceRibbon();
         icx.fillStyle = g3;
         icx.fill();
@@ -245,11 +250,12 @@
 
         var tp = IC_PTS[nPts-1];
         icx.beginPath();
-        icx.arc(tp.x, tp.y, 2.2, 0, 6.2832);
-        icx.fillStyle = IC.hot ? "rgba(252,214,132,.95)" : "rgba(236,255,150,.95)";
-        icx.shadowColor = IC.hot ? "rgba(240,196,106,.9)" : "rgba(217,255,61,.9)";
-        icx.shadowBlur = 16;
-        icx.fill(); icx.shadowBlur = 0;
+        icx.arc(tp.x, tp.y, 2, 0, 6.2832);
+        icx.globalAlpha = idleFade;
+        icx.fillStyle = IC.hot ? "rgba(252,214,132,.9)" : "rgba(236,255,150,.9)";
+        icx.shadowColor = IC.hot ? "rgba(240,196,106,.8)" : "rgba(217,255,61,.8)";
+        icx.shadowBlur = 12;
+        icx.fill(); icx.shadowBlur = 0; icx.globalAlpha = 1;
       }
     })(performance.now());
 
