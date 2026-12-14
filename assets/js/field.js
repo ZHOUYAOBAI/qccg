@@ -617,7 +617,7 @@
     var h = Math.floor(diff%86400000/3600000);
     var m = Math.floor(diff%3600000/60000);
     var s = Math.floor(diff%60000/1000);
-    if(cdD) cdD.textContent = pad(d,3);
+    if(cdD) cdD.textContent = pad(d, d>=100?3:2);
     if(cdH) cdH.textContent = pad(h,2);
     if(cdM) cdM.textContent = pad(m,2);
     if(cdS) cdS.textContent = pad(s,2);

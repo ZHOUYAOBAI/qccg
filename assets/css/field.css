@@ -567,3 +567,118 @@ h2.big .out{color:transparent;-webkit-text-stroke:1px rgba(243,243,236,.5)}
 .lv5 .en{display:block;margin-top:.55em;font-family:var(--disp);font-size:clamp(20px,2.5vw,40px);
   letter-spacing:.16em;line-height:1;color:var(--gold)}
 .lv5 .en i{font-style:normal;color:var(--lime)}
+
+/* ============ 移动端精修（<=760px） ============ */
+.xh-mb{display:none}
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%}
+  body{overflow-x:hidden}
+
+  /* 版心与留白：手机上一屏信息量要够，别让区块之间空太久 */
+  :root{--pad:20px}
+  .sec{padding:56px var(--pad)}
+  .sec-tag{font-size:9.5px;letter-spacing:.26em;margin-bottom:14px}
+  .sec-tag::before{width:18px}
+  h2.big{font-size:clamp(30px,8.8vw,42px);line-height:1.08;letter-spacing:-.03em}
+
+  /* 正文字号统一到可读区间（原来 12~13px 太小，20px 又跳） */
+  .lead{font-size:14.8px;line-height:1.95;max-width:none}
+  .about-lead{font-size:17.5px;line-height:1.8}
+  .principle{background:transparent;border:0;border-top:1px solid var(--line);gap:0}
+  .principle div{background:transparent;padding:16px 0 18px;border-bottom:1px solid var(--line)}
+  .principle h3{font-size:21px;margin:6px 0 8px}
+  .pr-idx{font-size:10px;letter-spacing:.24em}
+  .principle p{font-size:13.6px;line-height:1.85}
+  .about-photo img{height:230px}
+
+  /* 首屏：内容上提，标题压边保留，按钮等宽排一行 */
+  .hero{padding-top:clamp(20px,6vh,48px)}
+  .hero-in{align-items:flex-start}
+  .top{padding-top:18px}
+  .eyebrow{font-size:9.5px;gap:8px;letter-spacing:.18em;margin-bottom:14px}
+  .eyebrow .sep{width:18px}
+  .hero-title.t-big .bleed{font-size:clamp(52px,18vw,74px)}
+  .hero-sub{font-size:12.8px;letter-spacing:.2em;gap:8px;margin-top:14px}
+  .hero-p{font-size:14px;line-height:1.95;margin-top:14px;max-width:none}
+  .hero-actions{margin-top:20px;gap:10px;flex-wrap:nowrap}
+  .btn{padding:14px 18px;font-size:13.5px;gap:8px;flex:1 1 0;justify-content:center;
+    white-space:nowrap;min-height:52px;box-sizing:border-box}
+  /* 触屏没有 hover，别留下半截白色扫光 */
+  .btn-ghost::after{display:none}
+  .btn-ghost{background:rgba(255,255,255,.04)}
+  /* 标题行距：手机上 1.02 会让两行贴在一起 */
+  .sec h2, h2.big{line-height:1.16;letter-spacing:-.025em}
+  .apply h2{font-size:clamp(30px,8.4vw,38px)}
+  .hero-stats{margin-top:24px;gap:14px 18px}
+  .hero-stats b,.hs-num{font-size:clamp(24px,7vw,30px)}
+  .hero-stats span,.hs-label{font-size:9.5px;letter-spacing:.14em}
+  .hero-foot{margin-top:20px}
+  .scroll-hint{display:none}
+
+  /* 创区卡片：补回左右内边距，别再贴边截断 */
+  .zones{padding-top:52px}
+  .zones-head{padding-bottom:22px}
+  .zones-progress{margin-top:16px;font-size:10px}
+  .zone-panel{padding:24px var(--pad) 30px;gap:14px}
+  .zone-panel h3{font-size:clamp(36px,11.6vw,50px);margin-top:8px}
+  .zone-panel h3 em{font-size:9.5px;letter-spacing:.3em}
+  .zone-panel p{font-size:13.8px;line-height:1.9}
+  .zone-panel ul li,.zp-list li{font-size:12.6px;line-height:1.8}
+  .zp-media,.zp-graphic{aspect-ratio:16/10}
+  .zones-note{padding:16px var(--pad) 0;font-size:10.5px}
+
+  /* 数字条 / 倒计时 / 嘉宾 */
+  .stats{padding:24px var(--pad)}
+  .stats-in b{font-size:clamp(28px,8.6vw,38px)}
+  .stats-in span{font-size:9.5px;letter-spacing:.14em}
+  .countdown{gap:1px}
+  .cast-grid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .cast-card h3,.cast figcaption{font-size:13px}
+  .prize-row .amount,.prize b{font-size:clamp(30px,9vw,44px)}
+
+  /* 页脚 */
+  .foot-in{grid-template-columns:1fr 1fr;gap:22px 16px}
+  .foot-brand{grid-column:1 / -1}
+  .foot-brand p{max-width:none}
+  .foot-bottom{flex-direction:column;gap:10px;align-items:flex-start;font-size:10.5px}
+
+  /* 声音按钮：手机端收进顶栏做成圆形图标，避免压住正文 */
+  .sound{top:calc(env(safe-area-inset-top) + 10px);right:66px;bottom:auto;
+    width:42px;height:42px;padding:0;gap:0;justify-content:center;border-radius:50%;
+    opacity:1;background:rgba(7,7,10,.42);border-color:rgba(255,255,255,.24)}
+  .sound span{display:none}
+  .sound i{height:14px;gap:3px;align-items:flex-end}
+  .sound i em{width:2.5px;height:7px}
+  .sound i em:nth-child(1){height:6px}
+  .sound i em:nth-child(2){height:10px}
+  .sound i em:nth-child(3){height:14px}
+  .sound.hint{animation:none}
+  .sound.on{color:var(--lime);border-color:rgba(217,255,61,.55);background:rgba(217,255,61,.08)}
+  .sound.on i em{animation:none}
+
+  /* 横向滚动提示：手机是纵向堆叠 */
+  .zones-progress{display:none}
+  .xh-dt{display:none}
+  .xh-mb{display:inline}
+
+  /* 地球：正方形舞台，去掉上下大片空白 */
+  .globe-stage{height:auto;aspect-ratio:1/1;max-height:none}
+
+  /* 菜单与触控 */
+  .menu a{font-size:24px;padding:12px 0;min-height:44px}
+  .burger{width:42px;height:42px;margin-right:-4px}
+  a,button{-webkit-tap-highlight-color:transparent}
+}
+
+/* 小屏（iPhone SE / 360 宽）再收一档 */
+@media (max-width:380px){
+  :root{--pad:16px}
+  .brand img{height:22px}
+  .brand-txt b{font-size:14px}
+  .brand-txt em{display:none}
+  .hero-title.t-big .bleed{font-size:clamp(46px,17.6vw,64px)}
+  .hero-actions{flex-direction:column;align-items:stretch}
+  .btn{width:100%}
+  h2.big{font-size:28px}
+  .zone-panel h3{font-size:34px}
+}
