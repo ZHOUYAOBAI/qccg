@@ -63,23 +63,206 @@
   }, {threshold:.5});
   $$("[data-count]").forEach(function(el){ cio.observe(el); });
 
-  /* ---------- 自定义光标 + 磁性 ---------- */
-  if(fine){
-    var dot = $(".cur"), ring = $(".cur-ring");
-    var mx = window.innerWidth/2, my = window.innerHeight/2, rx = mx, ry = my;
+  /* ---------- 自定义光标：墨线 + 音符掉落 ---------- */
+  if(fine && !reduce){
+    document.documentElement.classList.add("has-ink-cur");
+    var inkC = $("#inkCur"), icx = inkC ? inkC.getContext("2d") : null;
+    var IC_DPR = Math.min(window.devicePixelRatio || 1, 2);
+    function inkSize(){
+      if(!inkC) return;
+      inkC.width = window.innerWidth * IC_DPR;
+      inkC.height = window.innerHeight * IC_DPR;
+      if(icx) icx.setTransform(IC_DPR, 0, 0, IC_DPR, 0, 0);
+    }
+    inkSize();
+    window.addEventListener("resize", inkSize);
+
+    var IC = { x: window.innerWidth/2, y: window.innerHeight/2, vx: 0, vy: 0, sp: 0, sps: 0, hot: false, in: false, lastMove: 0 };
+    var IC_PTS = [], IC_NOTES = [], IC_SPAWN = { x: 0, y: 0, has: false };
+    var IC_LAST = performance.now();
+    var IC_COL = { lime: [217,255,61], gold: [240,196,106] };
+    var IC_HI = { lime: [236,255,132], gold: [252,214,132] };
+
     document.addEventListener("pointermove", function(e){
-      mx = e.clientX; my = e.clientY;
-      if(dot) dot.style.transform = "translate3d(" + (mx) + "px," + (my) + "px,0) translate(-50%,-50%)";
-    });
-    (function loop(){
-      rx = lerp(rx, mx, .16); ry = lerp(ry, my, .16);
-      if(ring) ring.style.transform = "translate3d(" + rx + "px," + ry + "px,0) translate(-50%,-50%)";
-      requestAnimationFrame(loop);
-    })();
-    $$("a,button,.step,.zone-panel").forEach(function(el){
-      el.addEventListener("pointerenter", function(){ document.body.classList.add("cur-grow"); });
-      el.addEventListener("pointerleave", function(){ document.body.classList.remove("cur-grow"); });
-    });
+      IC.x = e.clientX; IC.y = e.clientY; IC.in = true; IC.lastMove = performance.now();
+    }, {passive: true});
+    document.addEventListener("mousemove", function(e){
+      IC.x = e.clientX; IC.y = e.clientY; IC.in = true; IC.lastMove = performance.now();
+    }, {passive: true});
+    document.addEventListener("pointerdown", function(){
+      for(var i = 0; i < 7; i++) icSpawn(1);
+    }, {passive: true});
+    document.addEventListener("mouseleave", function(){ if(performance.now() - (IC.lastMove || 0) > 600) IC_PTS.length = 0; });
+
+    function icSpawn(boost){
+      var key = IC.hot ? "gold" : (Math.random() < .16 ? "gold" : "lime");
+      var k = boost || 0;
+      // 从笔锋后段“剥落”，而不是全从光标尖上冒出来
+      var back = IC_PTS.length > 8 ? IC_PTS[IC_PTS.length - (3 + Math.floor(Math.random() * 9))] : null;
+      var ox = (back ? back.x : IC.x) + (Math.random() - .5) * 14;
+      var oy = (back ? back.y : IC.y) + (Math.random() - .5) * 14;
+      IC_NOTES.push({
+        x: ox,
+        y: oy,
+        vx: IC.vx * .22 + (Math.random() - .5) * (130 + k * 260),
+        vy: IC.vy * .22 - 70 - Math.random() * (110 + k * 120),
+        g: 120 + Math.random() * 190,
+        rot: (Math.random() - .5) * 1.1,
+        rv: (Math.random() - .5) * 2.2,
+        life: 0,
+        ttl: 1.45 + Math.random() * .95,
+        size: 22 + Math.random() * 9,
+        c: IC_COL[key],
+        c2: IC_HI[key],
+        wob: Math.random() * 6.2832
+      });
+      if(IC_NOTES.length > 110) IC_NOTES.splice(0, IC_NOTES.length - 110);
+    }
+
+    function icDrawNote(n, alpha){
+      var grow = 1 + n.life * .1 - Math.max(0, n.life / n.ttl - .8) * .9;
+      var sc = n.size / 16 * grow, c = n.c, hot = alpha > .62;
+      icx.save();
+      icx.translate(n.x, n.y);
+      icx.rotate(n.rot);
+      icx.scale(sc, sc);
+      icx.globalAlpha = alpha;
+      var cc0 = hot ? n.c2 : c;
+      icx.fillStyle = "rgb(" + cc0[0] + "," + cc0[1] + "," + cc0[2] + ")";
+      icx.fillRect(2.0, -12.2, 2.5, 19.8);
+      icx.beginPath();
+      icx.ellipse(-2.4, 6.6, 6.6, 3.5, -.36, 0, 6.2832);
+      var cc = hot ? n.c2 : c;
+      icx.fillStyle = "rgb(" + cc[0] + "," + cc[1] + "," + cc[2] + ")";
+      icx.fill();
+      icx.globalAlpha = alpha * .55;
+      icx.shadowColor = "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",.85)";
+      icx.shadowBlur = 8;
+      icx.beginPath();
+      icx.ellipse(-2.4, 6.6, 6.6, 3.5, -.36, 0, 6.2832);
+      icx.fill();
+      icx.shadowBlur = 0;
+      icx.restore();
+    }
+
+    (function icLoop(now){
+      requestAnimationFrame(icLoop);
+      if(!icx) return;
+      var dt = Math.min(64, now - IC_LAST); IC_LAST = now;
+      var dts = dt / 1000;
+
+      var moving = (now - (IC.lastMove || 0)) < 150;
+      var hit = moving ? document.elementFromPoint(IC.x, IC.y) : null;
+      IC.hot = !!(hit && hit.closest && hit.closest("a,button,.step,.zone-panel,[data-mag]"));
+
+      /* 笔锋采样 */
+      if(moving){
+        var lastP = IC_PTS[IC_PTS.length - 1];
+        if(!lastP || Math.abs(IC.x - lastP.x) + Math.abs(IC.y - lastP.y) > 1.4) IC_PTS.push({ x: IC.x, y: IC.y });
+      }
+      var maxLen = Math.round(58 + clamp(IC.sps * .10, 0, 50));
+      while(IC_PTS.length > maxLen) IC_PTS.shift();
+      if(IC.sps < 6 && IC_PTS.length > 2) IC_PTS.shift();
+
+      /* 沿路径撒音符 */
+      if(IC.sps > 60 && moving){
+        if(!IC_SPAWN.has){ IC_SPAWN.x = IC.x; IC_SPAWN.y = IC.y; IC_SPAWN.has = true; }
+        var d = Math.hypot(IC.x - IC_SPAWN.x, IC.y - IC_SPAWN.y);
+        if(d > 30){
+          var steps = Math.min(3, Math.floor(d / 30));
+          for(var i = 1; i <= steps; i++){
+            icSpawn(0);
+            IC_SPAWN.x += (IC.x - IC_SPAWN.x) / (steps - i + 1);
+            IC_SPAWN.y += (IC.y - IC_SPAWN.y) / (steps - i + 1);
+          }
+        }
+      } else if(IC.sps < 20){
+        IC_SPAWN.has = false;
+      }
+
+      icx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      /* 音符：重力 + 自转 + 淡出 */
+      for(var j = IC_NOTES.length - 1; j >= 0; j--){
+        var n = IC_NOTES[j];
+        n.life += dts;
+        if(n.life >= n.ttl){ IC_NOTES.splice(j, 1); continue; }
+        n.vy += n.g * dts;
+        n.vx *= (1 - .95 * dts);
+        n.vy *= (1 - .38 * dts);
+        n.x += n.vx * dts + Math.sin(n.life * 2.6 + n.wob) * .55;
+        n.y += n.vy * dts;
+        n.rot += n.rv * dts;
+        var kk = n.life / n.ttl;
+        var al = (kk < .12 ? kk / .12 : 1) * (kk < .6 ? 1 : Math.pow((1 - kk) / .4, 1.6));
+        icDrawNote(n, clamp(al, 0, 1));
+      }
+
+      /* 笔锋：平滑渐细的光带 */
+      icx.globalAlpha = 1;
+      var nPts = IC_PTS.length;
+      if(nPts > 2){
+        var L = [], R = [];
+        for(var q = 0; q < nPts; q++){
+          var f = q / (nPts - 1);
+          var hw = .35 + 7.2 * Math.pow(f, 2.3);
+          var pa = IC_PTS[Math.max(0, q - 1)], pb = IC_PTS[Math.min(nPts - 1, q + 1)];
+          var ddx = pb.x - pa.x, ddy = pb.y - pa.y, dl = Math.hypot(ddx, ddy) || 1;
+          var nx2 = -ddy / dl, ny2 = ddx / dl;
+          L.push({ x: IC_PTS[q].x + nx2 * hw, y: IC_PTS[q].y + ny2 * hw });
+          R.push({ x: IC_PTS[q].x - nx2 * hw, y: IC_PTS[q].y - ny2 * hw });
+        }
+        var g3 = icx.createLinearGradient(IC_PTS[0].x, IC_PTS[0].y, IC_PTS[nPts-1].x, IC_PTS[nPts-1].y);
+        g3.addColorStop(0, "rgba(18,224,140,0)");
+        g3.addColorStop(.35, "rgba(120,255,120,.18)");
+        g3.addColorStop(.75, "rgba(217,255,61,.62)");
+        g3.addColorStop(1, "rgba(236,255,150,.95)");
+
+        function traceRibbon(){
+          icx.beginPath();
+          icx.moveTo(L[0].x, L[0].y);
+          for(var i2 = 1; i2 < nPts; i2++){
+            var mx2 = (L[i2-1].x + L[i2].x) / 2, my2 = (L[i2-1].y + L[i2].y) / 2;
+            icx.quadraticCurveTo(L[i2-1].x, L[i2-1].y, mx2, my2);
+          }
+          icx.lineTo(L[nPts-1].x, L[nPts-1].y);
+          icx.lineTo(R[nPts-1].x, R[nPts-1].y);
+          for(var i3 = nPts - 2; i3 >= 0; i3--){
+            var mx3 = (R[i3+1].x + R[i3].x) / 2, my3 = (R[i3+1].y + R[i3].y) / 2;
+            icx.quadraticCurveTo(R[i3+1].x, R[i3+1].y, mx3, my3);
+          }
+          icx.lineTo(R[0].x, R[0].y);
+          icx.closePath();
+        }
+
+        icx.save();
+        icx.shadowColor = "rgba(217,255,61,.5)";
+        icx.shadowBlur = 16;
+        traceRibbon();
+        icx.fillStyle = g3;
+        icx.fill();
+        icx.restore();
+
+        var tp = IC_PTS[nPts-1];
+        icx.beginPath();
+        icx.arc(tp.x, tp.y, 2.2, 0, 6.2832);
+        icx.fillStyle = IC.hot ? "rgba(252,214,132,.95)" : "rgba(236,255,150,.95)";
+        icx.shadowColor = IC.hot ? "rgba(240,196,106,.9)" : "rgba(217,255,61,.9)";
+        icx.shadowBlur = 16;
+        icx.fill(); icx.shadowBlur = 0;
+      }
+    })(performance.now());
+
+    /* 速度估计（用 rAF 差值，避免和 pointermove 频率耦合） */
+    var icPrev = { x: IC.x, y: IC.y, t: performance.now() };
+    setInterval(function(){
+      var now = performance.now(), dtt = Math.max(16, now - icPrev.t);
+      var dx = IC.x - icPrev.x, dy = IC.y - icPrev.y;
+      IC.vx = dx / dtt * 1000; IC.vy = dy / dtt * 1000;
+      IC.sp = Math.hypot(dx, dy) / dtt * 1000;
+      IC.sps = lerp(IC.sps, IC.sp, .2);
+      icPrev.x = IC.x; icPrev.y = IC.y; icPrev.t = now;
+    }, 40);
     $$("[data-mag]").forEach(function(el){
       el.addEventListener("pointermove", function(e){
         var r = el.getBoundingClientRect();

@@ -32,13 +32,21 @@ ul{padding:0;list-style:none}
 .scan{position:fixed;inset:0;z-index:9979;pointer-events:none;opacity:.35;
   background:repeating-linear-gradient(to bottom,rgba(255,255,255,.035) 0 1px,transparent 1px 3px);}
 
-/* 光标 */
-.cur,.cur-ring{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;border-radius:50%;
-  transform:translate3d(-50%,-50%,0);will-change:transform}
-.cur{width:7px;height:7px;background:var(--lime);mix-blend-mode:difference}
-.cur-ring{width:38px;height:38px;border:1px solid rgba(217,255,61,.7);transition:width .3s var(--ease),height .3s var(--ease),background .3s,border-color .3s}
-body.cur-grow .cur-ring{width:74px;height:74px;background:rgba(217,255,61,.12);border-color:var(--lime)}
-@media (pointer:coarse){.cur,.cur-ring{display:none}}
+/* 光标：墨线 + 音符掉落 */
+.ink-cur{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:none}
+html.has-ink-cur .ink-cur{display:block}
+@media (pointer:fine){
+  html.has-ink-cur,
+  html.has-ink-cur body,
+  html.has-ink-cur a,
+  html.has-ink-cur button,
+  html.has-ink-cur .step,
+  html.has-ink-cur .zone-panel{cursor:none}
+  html.has-ink-cur input,
+  html.has-ink-cur textarea,
+  html.has-ink-cur select{cursor:auto}
+}
+@media (pointer:coarse){.ink-cur{display:none!important}}
 
 /* 顶部进度 */
 .progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:9990;background:transparent}
