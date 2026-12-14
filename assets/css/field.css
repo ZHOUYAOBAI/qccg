@@ -35,17 +35,8 @@ ul{padding:0;list-style:none}
 /* 光标：墨线 + 音符掉落 */
 .ink-cur{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:none}
 html.has-ink-cur .ink-cur{display:block}
-@media (pointer:fine){
-  html.has-ink-cur,
-  html.has-ink-cur body,
-  html.has-ink-cur a,
-  html.has-ink-cur button,
-  html.has-ink-cur .step,
-  html.has-ink-cur .zone-panel{cursor:none}
-  html.has-ink-cur input,
-  html.has-ink-cur textarea,
-  html.has-ink-cur select{cursor:auto}
-}
+/* 系统指针常驻，墨线只是叠加的装饰层 */
+@media (pointer:fine){ html.has-ink-cur .ink-cur{display:block} }
 @media (pointer:coarse){.ink-cur{display:none!important}}
 
 /* 顶部进度 */
@@ -132,6 +123,20 @@ body.ready .ch{animation:chIn 1.05s var(--ease) forwards;animation-delay:calc(va
 .ch.dot{color:var(--lime);font-weight:400;transform:translateY(115%)}
 .ch.gold{color:var(--gold)}
 @keyframes chIn{to{transform:translateY(0) rotate(0);opacity:1}}
+/* ===== 主标题定稿：巨字压边 · 思源宋 900 ===== */
+.hero-title.t-big{width:100%;overflow:hidden;margin-left:calc(var(--pad) * -1);padding-left:var(--pad);
+  font-family:var(--serif);font-weight:900;line-height:.92;letter-spacing:0}
+.t-big .bleed{display:block;white-space:nowrap;font-size:clamp(56px,19vw,230px);line-height:.92;
+  letter-spacing:.012em;margin-left:-.02em;padding:.05em 0}
+.t-big .bw{display:inline-block;overflow:hidden;vertical-align:bottom;line-height:.92}
+.t-big .ch{display:inline-block;transform:translateY(114%);opacity:0;padding:0 .008em}
+body.ready .t-big .ch{animation:chIn 1.15s var(--ease) forwards;animation-delay:calc(var(--i) * .085s + .12s)}
+.t-big .ch.gold{color:var(--gold)}
+.t-big .bw.d{vertical-align:.02em}
+.t-big .bw.d .ch{font-size:.2em;line-height:1;color:var(--lime);transform:translateY(0) scale(0);opacity:0;
+  animation:dotIn .62s cubic-bezier(.2,1.5,.4,1) .66s forwards;padding:0 .17em}
+@keyframes dotIn{to{transform:translateY(0) scale(1);opacity:1}}
+
 .ht-en{margin-left:.14em;margin-bottom:.5em;font-family:var(--disp);font-size:clamp(11px,1.4vw,19px);
   letter-spacing:.2em;color:var(--dim);line-height:1;opacity:0}
 body.ready .ht-en{animation:chIn 1.2s var(--ease) .8s forwards}
@@ -509,3 +514,56 @@ h2.big .out{color:transparent;-webkit-text-stroke:1px rgba(243,243,236,.5)}
 .anchor{display:block;height:0;overflow:hidden;visibility:hidden}
 .foot-bottom a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.28)}
 .foot-bottom a:hover{color:var(--lime);border-color:var(--lime)}
+/* 声音按钮呼吸提示 */
+.sound.hint{animation:soundHint 2.2s ease-in-out infinite}
+@keyframes soundHint{0%,100%{box-shadow:0 0 0 0 rgba(217,255,61,0)}50%{box-shadow:0 0 0 6px rgba(217,255,61,.16)}}
+
+/* ===== 首页大标题排版方案（?lab=1&v=1..5） ===== */
+.hero-title.lv{font-weight:900;margin:0;overflow:visible}
+.hero-title.lv>*, .hero-title.lv>div{animation:lvIn .95s var(--ease) both}
+@keyframes lvIn{from{opacity:0;transform:translateY(26px);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+
+/* V1 竖排脊 */
+.hero-title.lv1{display:flex;align-items:flex-start;gap:clamp(18px,3.2vw,52px)}
+.lv1 .spine{writing-mode:vertical-rl;font-size:clamp(46px,7.2vw,100px);line-height:1.14;letter-spacing:.03em}
+.lv1 .spine span{display:inline}
+.lv1 .spine .g{color:var(--gold)}
+.lv1 .side{display:flex;flex-direction:column;gap:14px;padding-top:.35em}
+.lv1 .side em{font-style:normal;font-family:var(--disp);font-size:clamp(11px,1.2vw,15px);letter-spacing:.3em;color:var(--lime)}
+.lv1 .side i{display:block;width:clamp(36px,5vw,84px);height:1px;background:rgba(255,255,255,.28)}
+.lv1 .side span{font-family:var(--disp);font-size:10px;letter-spacing:.26em;line-height:2;color:var(--dim)}
+.lv1 .side b{font-family:var(--sans);font-weight:600;font-size:clamp(12px,1.15vw,15px);letter-spacing:.2em;color:rgba(243,243,236,.85)}
+
+/* V2 编号拆字 */
+.hero-title.lv2{font-size:clamp(52px,10.4vw,166px);line-height:.82;letter-spacing:-.01em;width:auto;overflow:visible}
+.lv2 .row{display:flex;align-items:baseline;gap:.12em;border-top:1px solid rgba(255,255,255,.22);padding:.24em 0 .04em;width:100%;overflow:visible}
+.lv2 .row i{font-style:normal;font-family:var(--disp);font-size:12px;letter-spacing:.18em;color:var(--lime);align-self:flex-start;padding-top:.5em}
+.lv2 .row .g{color:var(--gold)}
+.lv2 .row .d{font-size:.42em;color:var(--lime);align-self:center;margin:0 .04em}
+
+/* V3 环形印章 */
+.hero-title.lv3{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(10px,1.6vw,18px)}
+.lv3 .wrap{position:relative;width:clamp(270px,31vw,420px);aspect-ratio:1;flex:none}
+.lv3 .wrap>svg{position:absolute;inset:0;width:100%;height:100%;animation:ringSpin 26s linear infinite}
+.lv3 .wrap text{font-family:var(--sans);font-weight:700;font-size:20px;letter-spacing:.3em;fill:rgba(243,243,236,.78)}
+.lv3 .wrap>b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(104px,11.6vw,158px);line-height:1;color:var(--gold)}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+.lv3 .cap{display:flex;align-items:center;gap:14px;font-family:var(--disp)}
+.lv3 .cap em{font-style:normal;font-size:clamp(11px,1.2vw,14px);letter-spacing:.3em;color:var(--lime)}
+.lv3 .cap span{font-family:var(--sans);font-weight:600;font-size:clamp(13px,1.3vw,16px);letter-spacing:.2em;color:rgba(243,243,236,.8)}
+
+/* V4 巨字压边 */
+.hero-title.lv4{width:100%;overflow:hidden;margin-left:calc(var(--pad) * -1);padding-left:var(--pad)}
+.lv4 .bleed{display:block;font-family:var(--serif);font-weight:900;font-size:clamp(64px,17vw,232px);line-height:.92;letter-spacing:.012em;white-space:nowrap;margin-left:-.02em;padding:.04em 0}
+.lv4 .g{color:var(--gold)}
+.lv4 .d{font-size:.2em;color:var(--lime);vertical-align:.55em;margin:0 .16em}
+
+/* V5 描边水印：中文压上，英文做纹理 */
+.hero-title.lv5{position:relative;line-height:.9}
+.lv5 .wm{display:none}
+.lv5 .zh{position:relative;display:block;font-family:var(--sans);font-weight:900;font-size:clamp(44px,6vw,96px);
+  letter-spacing:.14em;line-height:1.06;color:var(--ink)}
+.lv5 .zh i{font-style:normal;color:var(--lime);letter-spacing:0}
+.lv5 .en{display:block;margin-top:.55em;font-family:var(--disp);font-size:clamp(20px,2.5vw,40px);
+  letter-spacing:.16em;line-height:1;color:var(--gold)}
+.lv5 .en i{font-style:normal;color:var(--lime)}

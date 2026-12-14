@@ -78,9 +78,8 @@
         <span><b>湖南国际频道</b> × 湖南青春创文化</span>
         <span>GLOBAL CHINESE ORIGINAL MUSIC</span>
       </p>
-      <h1 class="hero-title" aria-label="青春创·歌">
-        <span class="ht-line"><span class="ch" style="--i:0">青</span><span class="ch" style="--i:1">春</span></span>
-        <span class="ht-line ht-line2"><span class="ch" style="--i:2">创</span><span class="ch dot" style="--i:3">·</span><span class="ch gold" style="--i:4">歌</span><span class="ht-en">SEASON 2026</span></span>
+      <h1 class="hero-title t-big" aria-label="青春创·歌">
+        <span class="bleed"><span class="bw"><span class="ch" style="--i:0">青</span></span><span class="bw"><span class="ch" style="--i:1">春</span></span><span class="bw d"><span class="ch" style="--i:2">·</span></span><span class="bw"><span class="ch" style="--i:3">创</span></span><span class="bw"><span class="ch gold" style="--i:4">歌</span></span></span>
       </h1>
       <p class="hero-sub">
         真唱 <b>·</b> 真创 <b>·</b> 一曲知一城
@@ -549,5 +548,51 @@
 <button class="sound" id="sound" aria-pressed="false"><i><em></em><em></em><em></em></i><span id="soundTxt">SOUND OFF</span></button>
 
 <script src="assets/js/field.js"></script>
+
+<style id="labCss">
+#labBar{display:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:10002;gap:8px;align-items:center;
+  padding:10px 14px;border:1px solid rgba(217,255,61,.35);border-radius:999px;background:rgba(10,10,14,.92);
+  backdrop-filter:blur(16px);font:700 13px/1 "Noto Sans SC",sans-serif;color:#f3f3ec;letter-spacing:.05em;
+  box-shadow:0 10px 40px rgba(0,0,0,.55)}
+#labBar button{min-width:86px;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,255,255,.04);color:inherit;cursor:pointer;font:inherit}
+#labBar button:hover{border-color:rgba(217,255,61,.6)}
+#labBar b{font-weight:700;color:#d9ff3d;margin-right:4px;letter-spacing:.12em}
+#labBar button{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+  background:transparent;color:inherit;cursor:pointer;font:inherit}
+#labBar button.on{background:#d9ff3d;color:#07070a;border-color:#d9ff3d}
+</style>
+<div id="labBar"><b>选版</b></div>
+<script id="labJs">
+(function(){
+  if(!/[?&]lab=1/.test(location.search))return;
+  var T={
+  1:{n:'竖排脊',h:'<div class="spine"><span>青</span><span>春</span><span>创</span><span class="g">歌</span></div>'
+     +'<div class="side"><em>SEASON 2026</em><i></i><span>GLOBAL CHINESE<br>ORIGINAL MUSIC</span></div>'},
+  2:{n:'编号拆字',h:'<div class="row"><i>01</i><span>青</span><span>春</span></div>'
+     +'<div class="row"><i>02</i><span class="s">创</span><span class="d">·</span><span class="g">歌</span></div>'},
+  3:{n:'环形印章',h:'<div class="wrap"><svg viewBox="0 0 400 400"><defs><path id="labRing" d="M200,200 m-158,0 a158,158 0 1,1 316,0 a158,158 0 1,1 -316,0"/></defs>'
+     +'<text><textPath href="#labRing" startOffset="0">青春创歌 · SEASON 2026 · 真唱 真创 一曲知一城 · QCCG ·</textPath></text></svg><b>歌</b></div>'
+     +'<div class="cap"><em>SEASON 2026</em><span>GLOBAL CHINESE ORIGINAL MUSIC</span></div>'},
+  4:{n:'巨字压边',h:'<span class="bleed">青春<span class="d">·</span>创<span class="g">歌</span></span>'},
+  5:{n:'中英叠层',h:'<span class="zh">青春创<i>·</i>歌</span><span class="en">QINGCHUN <i>/</i> CHUANGGE</span>'}
+  };
+  var t=document.querySelector('.hero-title'); if(!t)return;
+  var bar=document.getElementById('labBar'); bar.style.display='flex';
+  function pick(k){
+    t.className='hero-title lv lv'+k;
+    t.innerHTML=T[k].h;
+    [].forEach.call(bar.querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.k===String(k));});
+  }
+  Object.keys(T).forEach(function(k){
+    var b=document.createElement('button'); b.dataset.k=k; b.textContent=k+'·'+T[k].n;
+    b.onclick=function(){pick(k);};
+    bar.appendChild(b);
+  });
+  var m=/([?&]v=(\d))/.exec(location.search);
+  pick(m?Math.min(5,Math.max(1,+m[2])):1);
+})();
+</script>
+
 </body>
 </html>

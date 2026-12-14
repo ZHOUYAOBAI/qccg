@@ -63,7 +63,7 @@
   }, {threshold:.5});
   $$("[data-count]").forEach(function(el){ cio.observe(el); });
 
-  /* ---------- 自定义光标：墨线 + 音符掉落 ---------- */
+  /* ---------- 自定义光标：丝滑墨线 + 音符掉落 ---------- */
   if(fine && !reduce){
     document.documentElement.classList.add("has-ink-cur");
     var inkC = $("#inkCur"), icx = inkC ? inkC.getContext("2d") : null;
@@ -77,67 +77,72 @@
     inkSize();
     window.addEventListener("resize", inkSize);
 
-    var IC = { x: window.innerWidth/2, y: window.innerHeight/2, vx: 0, vy: 0, sp: 0, sps: 0, hot: false, in: false, lastMove: 0 };
-    var IC_PTS = [], IC_NOTES = [], IC_SPAWN = { x: 0, y: 0, has: false };
-    var IC_LAST = performance.now();
-    var IC_COL = { lime: [217,255,61], gold: [240,196,106] };
-    var IC_HI = { lime: [236,255,132], gold: [252,214,132] };
+    /* 手感参数 */
+    var CFG = {
+      trail: 340,      /* 墨线保留时长 ms */
+      width: 9.0,      /* 尾部最宽 */
+      ease: 15,        /* 指针跟随平滑系数，越小越顺、越跟手慢 */
+      gap: 36,         /* 每隔多少像素撒一个音符 */
+      maxNotes: 30,
+      ttlMin: .55,
+      ttlMax: .88
+    };
 
-    document.addEventListener("pointermove", function(e){
-      IC.x = e.clientX; IC.y = e.clientY; IC.in = true; IC.lastMove = performance.now();
-    }, {passive: true});
-    document.addEventListener("mousemove", function(e){
-      IC.x = e.clientX; IC.y = e.clientY; IC.in = true; IC.lastMove = performance.now();
-    }, {passive: true});
-    document.addEventListener("pointerdown", function(){
-      for(var i = 0; i < 3; i++) icSpawn(1);
-    }, {passive: true});
-    document.addEventListener("mouseleave", function(){ if(performance.now() - (IC.lastMove || 0) > 600) IC_PTS.length = 0; });
+    var LIME = [217,255,61], GOLD = [240,196,106];
+    var LIME_HI = [238,255,150], GOLD_HI = [252,214,132];
 
-    function icSpawn(boost){
-      var key = IC.hot ? "gold" : (Math.random() < .16 ? "gold" : "lime");
+    var P0 = { x: window.innerWidth/2, y: window.innerHeight/2 };  /* 真实指针 */
+    var S  = { x: P0.x, y: P0.y, vx: 0, vy: 0, sp: 0 };             /* 平滑后的笔尖 */
+    var PT = [], NT = [], SPAWN = { x: 0, y: 0, has: false };
+    var LAST = performance.now(), LM = 0, HOT = false, HOT_T = 0;
+
+    function icMove(e){ P0.x = e.clientX; P0.y = e.clientY; LM = performance.now(); }
+    document.addEventListener("pointermove", icMove, {passive: true});
+    document.addEventListener("mousemove", icMove, {passive: true});
+    document.addEventListener("pointerdown", function(){ for(var i = 0; i < 3; i++) icNote(1); }, {passive: true});
+
+    function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+    function smoothstep(t){ return t * t * (3 - 2 * t); }
+
+    function icNote(boost){
       var k = boost || 0;
-      // 从笔锋后段“剥落”，而不是全从光标尖上冒出来
-      var back = IC_PTS.length > 8 ? IC_PTS[IC_PTS.length - (3 + Math.floor(Math.random() * 9))] : null;
-      var ox = (back ? back.x : IC.x) + (Math.random() - .5) * 14;
-      var oy = (back ? back.y : IC.y) + (Math.random() - .5) * 14;
-      IC_NOTES.push({
-        x: ox,
-        y: oy,
-        vx: IC.vx * .22 + (Math.random() - .5) * (130 + k * 260),
-        vy: IC.vy * .22 - 70 - Math.random() * (110 + k * 120),
-        g: 120 + Math.random() * 190,
-        rot: (Math.random() - .5) * 1.1,
-        rv: (Math.random() - .5) * 2.2,
+      var back = PT.length > 4 ? PT[Math.max(0, PT.length - 2 - (Math.random() * 6 | 0))] : null;
+      var ox = (back ? back.x : S.x) + (Math.random() - .5) * 10;
+      var oy = (back ? back.y : S.y) + (Math.random() - .5) * 10;
+      var gold = HOT || Math.random() < .16;
+      NT.push({
+        x: ox, y: oy,
+        vx: S.vx * .10 + (Math.random() - .5) * (70 + k * 190),
+        vy: S.vy * .10 - 58 - Math.random() * (68 + k * 90),
+        g: 200 + Math.random() * 130,
+        rot: (Math.random() - .5) * .9,
+        rv: (Math.random() - .5) * 1.5,
         life: 0,
-        ttl: .82 + Math.random() * .46,
-        size: 18 + Math.random() * 7,
-        c: IC_COL[key],
-        c2: IC_HI[key],
+        ttl: CFG.ttlMin + Math.random() * (CFG.ttlMax - CFG.ttlMin),
+        size: 16 + Math.random() * 5,
+        c: gold ? GOLD : LIME,
+        c2: gold ? GOLD_HI : LIME_HI,
         wob: Math.random() * 6.2832
       });
-      if(IC_NOTES.length > 56) IC_NOTES.splice(0, IC_NOTES.length - 56);
+      if(NT.length > CFG.maxNotes) NT.shift();
     }
 
-    function icDrawNote(n, alpha){
-      var grow = 1 + n.life * .1 - Math.max(0, n.life / n.ttl - .8) * .9;
-      var sc = n.size / 16 * grow, c = n.c, hot = alpha > .62;
+    function icNotePath(n, alpha, grow){
+      var sc = n.size / 16 * (0.5 + 0.5 * grow);
+      var hot = alpha > .55;
       icx.save();
       icx.translate(n.x, n.y);
       icx.rotate(n.rot);
       icx.scale(sc, sc);
       icx.globalAlpha = alpha;
-      var cc0 = hot ? n.c2 : c;
-      icx.fillStyle = "rgb(" + cc0[0] + "," + cc0[1] + "," + cc0[2] + ")";
-      icx.fillRect(2.0, -12.2, 2.5, 19.8);
+      icx.fillStyle = "rgb(" + (hot ? n.c2 : n.c).join(",") + ")";
+      icx.fillRect(2.0, -12.2, 2.4, 19.8);
       icx.beginPath();
       icx.ellipse(-2.4, 6.6, 6.6, 3.5, -.36, 0, 6.2832);
-      var cc = hot ? n.c2 : c;
-      icx.fillStyle = "rgb(" + cc[0] + "," + cc[1] + "," + cc[2] + ")";
       icx.fill();
-      icx.globalAlpha = alpha * .55;
-      icx.shadowColor = "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",.85)";
-      icx.shadowBlur = 8;
+      icx.globalAlpha = alpha * .45;
+      icx.shadowColor = "rgba(" + n.c.join(",") + ",.85)";
+      icx.shadowBlur = 9;
       icx.beginPath();
       icx.ellipse(-2.4, 6.6, 6.6, 3.5, -.36, 0, 6.2832);
       icx.fill();
@@ -148,127 +153,139 @@
     (function icLoop(now){
       requestAnimationFrame(icLoop);
       if(!icx) return;
-      var dt = Math.min(64, now - IC_LAST); IC_LAST = now;
+      var dt = Math.min(50, now - LAST); LAST = now;
       var dts = dt / 1000;
 
-      var moving = (now - (IC.lastMove || 0)) < 150;
-      var hit = moving ? document.elementFromPoint(IC.x, IC.y) : null;
-      IC.hot = !!(hit && hit.closest && hit.closest("a,button,.step,.zone-panel,[data-mag]"));
+      /* 指针低通，笔尖永远走在指针后面一点点 */
+      var kf = 1 - Math.exp(-CFG.ease * dts);
+      var nx = S.x + (P0.x - S.x) * kf, ny = S.y + (P0.y - S.y) * kf;
+      S.vx = (nx - S.x) / dts; S.vy = (ny - S.y) / dts;
+      S.sp = Math.hypot(S.vx, S.vy);
+      S.x = nx; S.y = ny;
 
-      /* 笔锋采样 */
-      if(moving){
-        var lastP = IC_PTS[IC_PTS.length - 1];
-        if(!lastP || Math.abs(IC.x - lastP.x) + Math.abs(IC.y - lastP.y) > 1.4) IC_PTS.push({ x: IC.x, y: IC.y, t: now });
+      if(now - HOT_T > 120){
+        HOT_T = now;
+        var hit = document.elementFromPoint(P0.x, P0.y);
+        HOT = !!(hit && hit.closest && hit.closest("a,button,.step,.zone-panel,[data-mag]"));
       }
-      /* 笔锋只保留“刚刚划过”的一小段：按时间窗 + 点数上限双重裁剪 */
-      var IC_TRAIL_MS = 200;
-      while(IC_PTS.length && now - IC_PTS[0].t > IC_TRAIL_MS) IC_PTS.shift();
-      var maxLen = Math.round(12 + clamp(IC.sps * .035, 0, 12));
-      while(IC_PTS.length > maxLen) IC_PTS.shift();
-      if(IC.sps < 6 && IC_PTS.length > 2) IC_PTS.shift();
+
+      var moving = (now - LM) < 130;
+
+      /* 采样：每个动画帧取一次平滑后的笔尖，点距均匀，线就不会抖 */
+      if(moving) PT.push({ x: S.x, y: S.y, t: now });
+      while(PT.length && now - PT[0].t > CFG.trail) PT.shift();
+      while(PT.length > 30) PT.shift();
 
       /* 沿路径撒音符 */
-      if(IC.sps > 90 && moving){
-        if(!IC_SPAWN.has){ IC_SPAWN.x = IC.x; IC_SPAWN.y = IC.y; IC_SPAWN.has = true; }
-        var d = Math.hypot(IC.x - IC_SPAWN.x, IC.y - IC_SPAWN.y);
-        if(d > 46){
-          var steps = Math.min(2, Math.floor(d / 46));
-          for(var i = 1; i <= steps; i++){
-            icSpawn(0);
-            IC_SPAWN.x += (IC.x - IC_SPAWN.x) / (steps - i + 1);
-            IC_SPAWN.y += (IC.y - IC_SPAWN.y) / (steps - i + 1);
-          }
+      if(S.sp > 80 && PT.length > 4){
+        if(!SPAWN.has){ SPAWN.x = S.x; SPAWN.y = S.y; SPAWN.has = true; }
+        var d = Math.hypot(S.x - SPAWN.x, S.y - SPAWN.y);
+        if(d > CFG.gap){
+          icNote(0);
+          SPAWN.x = S.x; SPAWN.y = S.y;
         }
-      } else if(IC.sps < 20){
-        IC_SPAWN.has = false;
+      } else if(S.sp < 30){
+        SPAWN.has = false;
       }
 
       icx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
-      /* 音符：重力 + 自转 + 淡出 */
-      for(var j = IC_NOTES.length - 1; j >= 0; j--){
-        var n = IC_NOTES[j];
-        n.life += dts;
-        if(n.life >= n.ttl){ IC_NOTES.splice(j, 1); continue; }
-        n.vy += n.g * dts;
-        n.vx *= (1 - .95 * dts);
-        n.vy *= (1 - .38 * dts);
-        n.x += n.vx * dts + Math.sin(n.life * 2.6 + n.wob) * .55;
-        n.y += n.vy * dts;
-        n.rot += n.rv * dts;
-        var kk = n.life / n.ttl;
-        var al = (kk < .07 ? kk / .07 : 1) * (kk < .42 ? 1 : Math.pow((1 - kk) / .58, 2.1));
-        icDrawNote(n, clamp(al, 0, 1));
-      }
+      var idleFade = clamp(1 - (now - LM - 60) / 300, 0, 1);
 
-      /* 笔锋：平滑渐细的光带 */
-      icx.globalAlpha = 1;
-      var nPts = IC_PTS.length;
-      if(nPts > 2){
-        var L = [], R = [];
-        for(var q = 0; q < nPts; q++){
-          var f = q / (nPts - 1);
-          var hw = .35 + 5.4 * Math.pow(f, 2.4);
-          var pa = IC_PTS[Math.max(0, q - 1)], pb = IC_PTS[Math.min(nPts - 1, q + 1)];
-          var ddx = pb.x - pa.x, ddy = pb.y - pa.y, dl = Math.hypot(ddx, ddy) || 1;
-          var nx2 = -ddy / dl, ny2 = ddx / dl;
-          L.push({ x: IC_PTS[q].x + nx2 * hw, y: IC_PTS[q].y + ny2 * hw });
-          R.push({ x: IC_PTS[q].x - nx2 * hw, y: IC_PTS[q].y - ny2 * hw });
-        }
-        var g3 = icx.createLinearGradient(IC_PTS[0].x, IC_PTS[0].y, IC_PTS[nPts-1].x, IC_PTS[nPts-1].y);
-        g3.addColorStop(0, "rgba(18,224,140,0)");
-        g3.addColorStop(.38, "rgba(120,255,120,.16)");
-        g3.addColorStop(.76, "rgba(217,255,61,.52)");
-        g3.addColorStop(1, "rgba(240,255,170,.88)");
-
-        function traceRibbon(){
+      /* 墨线：单条连续色带（无接缝），外加一层柔光和笔尖微光 */
+      if(PT.length > 2 && idleFade > 0){
+        var nPts = PT.length;
+        var head = PT[nPts - 1], tail = PT[0];
+        function ribbon(mul, wf, ofs){
+          var L = [], R = [];
+          for(var q = 0; q < nPts; q++){
+            var f2 = q / (nPts - 1);
+            var hw = (.3 + CFG.width * Math.pow(f2, 2) * wf) * mul + ofs;
+            var pa = PT[Math.max(0, q - 1)], pb = PT[Math.min(nPts - 1, q + 1)];
+            var dx2 = pb.x - pa.x, dy2 = pb.y - pa.y, dl2 = Math.hypot(dx2, dy2) || 1;
+            var nx2 = -dy2 / dl2, ny2 = dx2 / dl2;
+            L.push({ x: PT[q].x + nx2 * hw, y: PT[q].y + ny2 * hw });
+            R.push({ x: PT[q].x - nx2 * hw, y: PT[q].y - ny2 * hw });
+            if(q > 0){ /* 相邻点之间用二次曲线连顺 */ }
+          }
           icx.beginPath();
           icx.moveTo(L[0].x, L[0].y);
           for(var i2 = 1; i2 < nPts; i2++){
-            var mx2 = (L[i2-1].x + L[i2].x) / 2, my2 = (L[i2-1].y + L[i2].y) / 2;
-            icx.quadraticCurveTo(L[i2-1].x, L[i2-1].y, mx2, my2);
+            var mx = (L[i2-1].x + L[i2].x) / 2, my = (L[i2-1].y + L[i2].y) / 2;
+            icx.quadraticCurveTo(L[i2-1].x, L[i2-1].y, mx, my);
           }
-          icx.lineTo(L[nPts-1].x, L[nPts-1].y);
-          icx.lineTo(R[nPts-1].x, R[nPts-1].y);
-          for(var i3 = nPts - 2; i3 >= 0; i3--){
-            var mx3 = (R[i3+1].x + R[i3].x) / 2, my3 = (R[i3+1].y + R[i3].y) / 2;
-            icx.quadraticCurveTo(R[i3+1].x, R[i3+1].y, mx3, my3);
+          icx.lineTo(head.x, head.y);
+          for(var i3 = nPts - 1; i3 >= 1; i3--){
+            var mx2 = (R[i3-1].x + R[i3].x) / 2, my2 = (R[i3-1].y + R[i3].y) / 2;
+            icx.quadraticCurveTo(R[i3].x, R[i3].y, mx2, my2);
           }
           icx.lineTo(R[0].x, R[0].y);
           icx.closePath();
         }
 
-        var idleFade = clamp(1 - (now - (IC.lastMove || 0) - 60) / 240, 0, 1);
         icx.save();
+        icx.globalCompositeOperation = "lighter";
         icx.globalAlpha = idleFade;
-        icx.shadowColor = "rgba(217,255,61,.45)";
-        icx.shadowBlur = 14;
-        traceRibbon();
-        icx.fillStyle = g3;
-        icx.fill();
-        icx.restore();
 
-        var tp = IC_PTS[nPts-1];
-        icx.beginPath();
-        icx.arc(tp.x, tp.y, 2, 0, 6.2832);
-        icx.globalAlpha = idleFade;
-        icx.fillStyle = IC.hot ? "rgba(252,214,132,.9)" : "rgba(236,255,150,.9)";
-        icx.shadowColor = IC.hot ? "rgba(240,196,106,.8)" : "rgba(217,255,61,.8)";
-        icx.shadowBlur = 12;
-        icx.fill(); icx.shadowBlur = 0; icx.globalAlpha = 1;
+        /* 外层柔光 */
+        var gh = icx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        gh.addColorStop(0,   "rgba(90,200,60,0)");
+        gh.addColorStop(.45, "rgba(140,235,80,.045)");
+        gh.addColorStop(.82, "rgba(190,255,90,.10)");
+        gh.addColorStop(1,   "rgba(220,255,140,.16)");
+        ribbon(1, 2.4, 5.5);
+        icx.fillStyle = gh;
+        icx.filter = "blur(6px)";
+        icx.fill();
+        icx.filter = "none";
+
+        /* 主体 */
+        var gb = icx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        gb.addColorStop(0,   "rgba(150,240,80,0)");
+        gb.addColorStop(.35, "rgba(190,255,92,.12)");
+        gb.addColorStop(.75, "rgba(226,255,130,.34)");
+        gb.addColorStop(1,   "rgba(250,255,214,.72)");
+        ribbon(1, 1, 0);
+        icx.fillStyle = gb;
+        icx.fill();
+
+        /* 亮芯 */
+        var gc = icx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        gc.addColorStop(0,   "rgba(255,255,230,0)");
+        gc.addColorStop(.6,  "rgba(250,255,210,.16)");
+        gc.addColorStop(1,   "rgba(255,255,240,.55)");
+        ribbon(.34, 1, 0);
+        icx.fillStyle = gc;
+        icx.fill();
+
+        /* 笔尖微光 */
+        var bloom = icx.createRadialGradient(head.x, head.y, 0, head.x, head.y, 20);
+        bloom.addColorStop(0, "rgba(250,255,215," + (.14 * idleFade).toFixed(3) + ")");
+        bloom.addColorStop(.5, "rgba(210,255,110," + (.06 * idleFade).toFixed(3) + ")");
+        bloom.addColorStop(1, "rgba(180,255,80,0)");
+        icx.fillStyle = bloom;
+        icx.beginPath(); icx.arc(head.x, head.y, 20, 0, 6.2832); icx.fill();
+
+        icx.restore();
+      }
+
+      /* 音符：0.1s 长出来，后半程按 smoothstep 化开 */
+      for(var j = NT.length - 1; j >= 0; j--){
+        var n = NT[j];
+        n.life += dts;
+        if(n.life >= n.ttl){ NT.splice(j, 1); continue; }
+        n.vy += n.g * dts;
+        n.vx *= (1 - .9 * dts);
+        n.vy *= (1 - .28 * dts);
+        n.x += n.vx * dts + Math.sin(n.life * 2.2 + n.wob) * .35;
+        n.y += n.vy * dts;
+        n.rot += n.rv * dts;
+        var grow = easeOutCubic(clamp(n.life / .11, 0, 1));
+        var outT = clamp((n.life - n.ttl * .42) / (n.ttl * .58), 0, 1);
+        icNotePath(n, grow * (1 - smoothstep(outT)), grow);
       }
     })(performance.now());
 
-    /* 速度估计（用 rAF 差值，避免和 pointermove 频率耦合） */
-    var icPrev = { x: IC.x, y: IC.y, t: performance.now() };
-    setInterval(function(){
-      var now = performance.now(), dtt = Math.max(16, now - icPrev.t);
-      var dx = IC.x - icPrev.x, dy = IC.y - icPrev.y;
-      IC.vx = dx / dtt * 1000; IC.vy = dy / dtt * 1000;
-      IC.sp = Math.hypot(dx, dy) / dtt * 1000;
-      IC.sps = lerp(IC.sps, IC.sp, .2);
-      icPrev.x = IC.x; icPrev.y = IC.y; icPrev.t = now;
-    }, 40);
     $$("[data-mag]").forEach(function(el){
       el.addEventListener("pointermove", function(e){
         var r = el.getBoundingClientRect();
@@ -645,17 +662,19 @@
   window.addEventListener("resize", function(){ zoneUpdate(); });
   zoneUpdate();
 
-  /* ---------- 背景音乐：循环 + 渐强进入 ---------- */
+  /* ---------- 背景音乐：进站即响 + 渐强 ---------- */
   var bgmBtn = $("#sound"), bgmTxt = $("#soundTxt"), bgmEl = $("#bgm");
   if(bgmEl && bgmBtn){
-    var BGM_VOL = .38;            // 目标音量：能听见但不压过人声内容
-    var BGM_FADE = 7000;          // 进站渐强时长（7 秒从 0 推到目标音量）
-    var BGM_KEY = "qccg-bgm-muted";
-    var bgmFade = null, bgmUnlocked = false, bgmGestureAt = -1e9;
+    var BGM_VOL   = .46;   // 目标音量
+    var BGM_FADE  = 2200;  // 进站渐强：2.2 秒起手就听得见
+    var BGM_WAKE  = 700;   // 首次手势唤醒后的渐强
+    var BGM_KEY   = "qccg-bgm-muted";
+    var bgmFade = null, bgmUnlocked = false, bgmGestureAt = -1e9, bgmTries = 0;
 
     bgmEl.loop = true;
+    bgmEl.preload = "auto";
     bgmEl.volume = 0;
-    bgmEl.muted = true;           // 静音起播：绕过浏览器有声自动播放拦截
+    bgmEl.muted = false;          // 先试有声自动播放；被拦再静音占位并轮询解锁
 
     function bgmFadeTo(target, ms){
       clearInterval(bgmFade);
@@ -676,49 +695,80 @@
       var p = bgmEl.play();
       return p && p.then ? p.then(function(){ return true; }).catch(function(){ return false; }) : Promise.resolve(true);
     }
+    function bgmOn(){
+      bgmUnlocked = true;
+      bgmFadeTo(BGM_VOL, bgmEl.volume > .01 ? BGM_FADE : BGM_WAKE);
+      bgmMark(true);
+      bgmBtn.classList.remove("hint");
+    }
+    function bgmHint(on){
+      bgmBtn.classList.toggle("hint", !!on);
+      if(on) setTimeout(function(){ bgmBtn.classList.remove("hint"); }, 9000);
+    }
 
     bgmEl.addEventListener("playing", function(){ bgmMark(!bgmEl.muted); });
     bgmEl.addEventListener("pause", function(){ bgmMark(false); });
 
-    // 首次交互：同步解除静音并开始渐强（不依赖 play() 的 Promise 时序）
+    // 静音占位已起播时，持续尝试解除静音：一旦浏览器放行（站点权限 / 媒体参与度达标）立即有声
+    function bgmRetry(){
+      if(bgmUnlocked || bgmTries++ > 40) return;          // 首屏 20 秒内每 500ms 试一次
+      setTimeout(function(){
+        if(bgmUnlocked) return;
+        if(sessionStorage.getItem(BGM_KEY) === "1") return;
+        if(!document.hidden) bgmEl.muted = false;
+        bgmPlay().then(function(ok){
+          if(ok){ bgmOn(); }
+          else { bgmEl.muted = true; bgmRetry(); }
+        });
+      }, 500);
+    }
+
+    // 首次交互：立刻有声（浏览器要求至少一次用户激活）
     function bgmUnlock(){
       bgmGestureAt = performance.now();
-      if(bgmUnlocked) return;
-      bgmUnlocked = true;
       if(sessionStorage.getItem(BGM_KEY) === "1") return;
+      if(bgmUnlocked && !bgmEl.paused && !bgmEl.muted) return;
       bgmEl.muted = false;
-      var p = bgmPlay();
-      bgmFadeTo(BGM_VOL, BGM_FADE);
-      bgmMark(true);
-      if(p && p.catch){
-        p.catch(function(){ bgmEl.muted = true; bgmEl.volume = 0; bgmMark(false); });
-      }
+      bgmPlay();
+      bgmOn();
     }
-    ["pointerdown","touchstart","keydown","wheel","scroll"].forEach(function(t){
+    ["pointerdown","pointerup","mousedown","touchstart","touchend","keydown","wheel","scroll"].forEach(function(t){
       window.addEventListener(t, bgmUnlock, {capture:true, passive:true});
+    });
+    // 切回标签页时再试一次（部分浏览器在重新聚焦后放行）
+    document.addEventListener("visibilitychange", function(){
+      if(!document.hidden && !bgmUnlocked) bgmRetry();
     });
 
     bgmBtn.addEventListener("click", function(){
-      var justWoke = performance.now() - bgmGestureAt < 700;
+      var justWoke = performance.now() - bgmGestureAt < 900;
       if(!bgmEl.paused && !bgmEl.muted && !justWoke){        // 关：淡出后暂停
         sessionStorage.setItem(BGM_KEY, "1");
         bgmUnlocked = true;
-        bgmFadeTo(0, 800);
+        bgmFadeTo(0, 600);
         setTimeout(function(){
           if(bgmEl.volume <= .02){ bgmEl.pause(); bgmEl.muted = true; bgmMark(false); }
-        }, 860);
+        }, 660);
         return;
       }
       if(justWoke && !bgmEl.paused && !bgmEl.muted) return;  // 手势刚唤醒，忽略这次点击
       sessionStorage.removeItem(BGM_KEY);                    // 开：重新渐强
       bgmEl.muted = false;
       bgmPlay();
-      bgmFadeTo(BGM_VOL, 2200);
-      bgmMark(true);
+      bgmOn();
     });
 
-    if(sessionStorage.getItem(BGM_KEY) !== "1"){ bgmPlay(); } // 进站即静音起播，首次交互后渐强
-    bgmMark(false);
+    // 进站即试有声起播
+    if(sessionStorage.getItem(BGM_KEY) === "1"){
+      bgmEl.muted = true; bgmEl.volume = 0; bgmPlay(); bgmMark(false);
+    }else{
+      bgmEl.muted = false; bgmEl.volume = 0;
+      bgmPlay().then(function(ok){
+        if(ok) bgmOn();
+        else { bgmEl.muted = true; bgmEl.volume = 0; bgmPlay(); bgmMark(false); bgmHint(true); bgmRetry(); }
+      });
+      bgmMark(false);
+    }
   }
 
   /* ---------- 锚点平滑（兼容） ---------- */
