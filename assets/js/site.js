@@ -112,7 +112,10 @@
     });
   }
 
-  // 背景音乐：进入即自动播放、循环、小音量
+  // 背景音乐：静音自动起播，首次交互后淡入有声
+  // 浏览器策略：有声自动播放必须先有用户手势，否则一律拦截。
+  // 所以这里先用 muted 起播（静音自动播放不被拦截），再在用户第一次
+  // 点击/滚动/按键时解除静音并淡入 —— 听起来就是"进站即有背景音乐"。
   const bgmBtn = document.querySelector('[data-bgm]');
   if (bgmBtn) {
     const probe = document.createElement('audio');
@@ -122,10 +125,12 @@
     audio.loop = true;
     audio.preload = 'auto';
     audio.volume = 0;
+    audio.muted = true;               // 静音起播：绕过浏览器的有声自动播放拦截
     audio.setAttribute('playsinline', '');
-    const VOL = 0.22;                 // 目标音量：轻，不盖过页面
+    const VOL = 0.26;                 // 目标音量：轻，不盖过页面
     const KEY = 'qccg-bgm-muted';     // 仅本次会话记住"用户主动关掉"
-    let fade = null, started = false;
+    const GESTURES = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+    let fade = null, started = false, unlocked = false;
     const fadeTo = (target, ms) => {
       clearInterval(fade);
       const step = (target - audio.volume) / Math.max(1, ms / 40);
@@ -140,26 +145,53 @@
       bgmBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     };
     const loading = (on) => bgmBtn.classList.toggle('is-loading', on);
-    audio.addEventListener('playing', () => { loading(false); started = true; fadeTo(VOL, 1600); mark(true); });
+    audio.addEventListener('playing', () => {
+      loading(false); started = true; mark(true);
+      if (!audio.muted) fadeTo(VOL, 1600);   // 已经解除静音时才淡入
+    });
     audio.addEventListener('waiting', () => { if (started) loading(true); });
     audio.addEventListener('pause', () => { loading(false); mark(false); });
+    const play = () => {
+      const p = audio.play();
+      return p && p.then ? p.then(() => true).catch(() => false) : Promise.resolve(true);
+    };
     const tryPlay = () => {
       if (sessionStorage.getItem(KEY) === '1') return Promise.resolve(false);
       loading(true);
-      const p = audio.play();
-      return p && p.then ? p.then(() => true).catch(() => { loading(false); return false; })
-                         : Promise.resolve(true);
+      return play().then(ok => { if (!ok) loading(false); return ok; });
     };
     const stop = () => {
       sessionStorage.setItem(KEY, '1');
+      unlocked = true;                 // 用户主动关掉后，不再被首次交互唤醒
       fadeTo(0, 500);
-      setTimeout(() => audio.pause(), 520);
+      setTimeout(() => { audio.pause(); audio.muted = true; }, 520);
     };
-    bgmBtn.addEventListener('click', () => { audio.paused ? tryPlay() : stop(); });
+    // 首次交互：解除静音并淡入有声；若连静音起播都被拦，就在这里补一次播放
+    const unlock = () => {
+      if (unlocked) return;
+      unlocked = true;
+      if (sessionStorage.getItem(KEY) === '1') return;
+      if (audio.paused) {
+        play().then(ok => { if (ok) { audio.muted = false; fadeTo(VOL, 1400); } });
+      } else {
+        audio.muted = false;
+        fadeTo(VOL, 1400);
+      }
+    };
+    GESTURES.forEach(t => window.addEventListener(t, unlock, { capture: true, passive: true }));
+    bgmBtn.addEventListener('click', () => {
+      // 静音播放中 → 点击视为"开启声音"；已在播放 → 停止
+      if (!audio.paused && audio.muted) {
+        unlocked = true;
+        audio.muted = false;
+        fadeTo(VOL, 800);
+        mark(true);
+        return;
+      }
+      audio.paused ? tryPlay() : stop();
+    });
 
-    // 1) 进入就试着播；浏览器拦截时，用第一次交互补上（滚动/点击/按键都算）
-    const kick = () => { tryPlay().then(ok => { if (ok) off(); }); };
-    const off = () => ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(t => window.removeEventListener(t, kick, true));
-    tryPlay().then(ok => { if (!ok) ['pointerdown','touchstart','keydown','wheel','scroll'].forEach(t => window.addEventListener(t, kick, { capture: true, passive: true })); });
+    // 进站即起播（静音）；万一被拦截，首次交互时 unlock 会补上
+    tryPlay();
   }
 })();

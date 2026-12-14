@@ -422,9 +422,8 @@ body::before{opacity:.062}
   .hero-count,.count-bar{margin-top:12px}
 }
 
-/* 悬浮播放键：离开首屏后再出现 */
+/* 悬浮播放键：首屏也可见，随时可开关背景音乐（打开导航抽屉时仍隐藏） */
 @media (max-width:900px){
-  .bgm{opacity:0;transform:translateY(8px) scale(.92);transition:opacity .4s,transform .4s}
-  body.past-hero .bgm{opacity:1;transform:none}
+  .bgm{opacity:.92;transform:none;transition:opacity .4s,transform .4s}
   body.nav-locked .bgm{opacity:0!important}
 }
