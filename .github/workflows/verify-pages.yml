@@ -1,0 +1,39 @@
+name: verify-pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# 部署后校验产物完整性：任何关键文件缺失/为空都会让本 workflow 失败。
+# 背景：2026-12 曾出现 Pages 产物部分文件为 0 字节，导致首页大段空白且无人察觉。
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 等待 Pages 部署完成并校验文件完整性
+        run: |
+          set -u
+          BASE="https://zhouyaobai.github.io/qccg"
+          FILES="index.html signup.html rules.html globe.html yunnan.html privacy.html terms.html sitemap.html 404.html robots.txt sitemap.xml assets/css/site.css assets/css/hero-v2.css assets/css/refine.css assets/css/globe.css assets/js/site.js assets/js/hero-v2.js assets/js/globe-core.js assets/js/nav-mobile.js assets/img/apple-touch-icon-180.png assets/img/og-cover.jpg assets/img/kv-hero.webp assets/img/poster-cast.webp assets/img/wuhan-stage.webp assets/img/cast-fengqing.webp assets/audio/bgm.mp3"
+          fail=0
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            fail=0
+            echo "--- 第 $attempt 次校验 ($(date -u +%H:%M:%S) UTC) ---"
+            for f in $FILES; do
+              s=$(curl -s -o /dev/null -w "%{http_code} %{size_download}" "$BASE/$f?verify=$attempt-$RANDOM")
+              code=$(echo "$s" | cut -d" " -f1)
+              size=$(echo "$s" | cut -d" " -f2)
+              if [ "$code" != "200" ] || [ "$size" -lt 200 ]; then
+                echo "::error file=$f::异常（$code / ${size:-0}B）"
+                fail=1
+              fi
+            done
+            if [ $fail -eq 0 ]; then
+              echo "全部 $(( $(echo $FILES | wc -w) )) 个关键文件校验通过。"
+              exit 0
+            fi
+            echo "产物尚未就绪，30 秒后重试……"
+            sleep 30
+          done
+          echo "::error::连续 10 次校验仍存在缺失或空文件，请检查 Pages 构建产物。"
+          exit 1

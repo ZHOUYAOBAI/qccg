@@ -38,53 +38,77 @@
     n.textContent = new Date().getFullYear();
   });
 
-  // 报名表：前端校验 + 提示（未接后端）
-  const fileInput = document.querySelector('.upload input[type=file]');
-  if (fileInput) {
-    fileInput.addEventListener('change', () => {
-      const out = document.querySelector('[data-file-name]');
-      out.textContent = fileInput.files.length ? '已选择：' + fileInput.files[0].name : '';
-    });
-  }
+  // 报名表：前端校验 + 生成报名邮件（未接后端）
   const form = document.querySelector('form[data-signup]');
   if (form) {
+    const box = form.querySelector('[data-result]');
+    const fallback = form.querySelector('[data-fallback]');
+    const summary = form.querySelector('[data-summary]');
+    const copyBtn = form.querySelector('[data-copy]');
+    const say = (msg, ok) => {
+      box.textContent = msg;
+      box.style.color = ok ? '#1f8571' : '#c2553a';
+    };
+    if (copyBtn && summary) {
+      copyBtn.addEventListener('click', () => {
+        summary.select();
+        summary.setSelectionRange(0, summary.value.length);
+        const done = () => {
+          copyBtn.textContent = '已复制';
+          setTimeout(() => { copyBtn.textContent = '复制报名信息'; }, 2000);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary.value).then(done, done);
+        } else {
+          document.execCommand('copy');
+          done();
+        }
+      });
+    }
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const box = form.querySelector('[data-result]');
       const name = form.querySelector('[name="name"]');
       const phone = form.querySelector('[name="phone"]');
       const region = form.querySelector('[name="region"]');
+      const video = form.querySelector('[name="video"]');
       const agree = form.querySelector('[name="agree"]');
       if (!name.value.trim() || !phone.value.trim() || !region.value) {
-        box.textContent = '请先填写姓名、联系电话与参加地区。';
-        box.style.color = '#c2553a';
+        say('请先填写姓名、联系电话与参加地区。');
         return;
       }
       if (!/^1[3-9]\d{9}$/.test(phone.value.trim())) {
-        box.textContent = '手机号格式不对，请检查后重填。';
-        box.style.color = '#c2553a';
+        say('手机号格式不对，请检查后重填。');
+        return;
+      }
+      if (!/^https?:\/\/\S+\.\S+/.test(video.value.trim())) {
+        say('请填写清唱视频的分享链接（以 http:// 或 https:// 开头，需可公开查看）。');
+        video.focus();
         return;
       }
       if (!agree.checked) {
-        box.textContent = '请先阅读并勾选《报名参演规则》与《隐私政策》。';
-        box.style.color = '#c2553a';
+        say('请先阅读并勾选《报名参演规则》与《隐私政策》。');
         return;
       }
+      /* 邮件正文用中文标签，避免节目组收到 name:xxx 这类英文字段 */
+      const labels = {
+        name: '姓名', stage: '艺名', phone: '联系电话', email: '联系邮箱',
+        idtype: '证件类型', idno: '证件号码', gender: '性别', birth: '出生年月',
+        region: '参加地区', station: '城市站', wechat: '微信号', agency: '是否签约经纪公司',
+        video: '清唱视频链接', exp: '过往经历', platform: '社交平台', music: '音乐平台'
+      };
       const rows = [];
       form.querySelectorAll('input,select,textarea').forEach((el) => {
-        if (!el.name || el.type === 'checkbox' || el.type === 'file') return;
+        if (!el.name || el.type === 'checkbox') return;
         const v = (el.value || '').trim();
-        if (v) rows.push(el.name + '：' + v);
+        if (v) rows.push((labels[el.name] || el.name) + '：' + v);
       });
-      const body = rows.join('\n') + '\n\n清唱视频：请附视频链接或网盘地址（单文件 500MB 以内）';
+      const body = rows.join('\n');
+      summary.value = body;
+      fallback.hidden = false;
       const href = 'mailto:contact@yyxtv.com?subject=' + encodeURIComponent('《青春创·歌》报名：' + name.value.trim())
         + '&body=' + encodeURIComponent(body);
       window.location.href = href;
-      box.textContent = '已生成报名邮件，请在邮件客户端中确认发送；也可以直接致电 13397315886。';
-      box.style.color = '#1f8571';
-      form.reset();
-      const fn = form.querySelector('[data-file-name]');
-      if (fn) fn.textContent = '';
+      say('已生成报名邮件，请在邮件客户端里确认发送；如果没有自动打开，请用下面的信息手动发送。', true);
     });
   }
 

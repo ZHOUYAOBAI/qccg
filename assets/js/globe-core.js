@@ -36,6 +36,8 @@
       [116.99,36.65],[117.00,36.65],[112.55,37.87],[103.83,36.06],[101.78,36.62],[106.27,38.47],
       [87.62,43.90],[43.65,39.67],[35.20,31.77],[69.24,41.30],[76.95,43.24],[106.92,47.92]
     ];
+    /* 球内读数的节点总数：湖南 14 + 云南 16 + 世界 28 = 58 */
+    const NODE_COUNT = HN.length + YN.length + WD.length;
     /* 两省连向世界的弧 */
     const ARCS = [
       [[112.98,28.20],[-118.24,34.05]], [[112.98,28.20],[-0.13,51.51]],
@@ -592,7 +594,7 @@
         ctx.font = '9px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(190,228,212,.26)';
-        ctx.fillText('E ' + Math.abs(lonNow).toFixed(1) + '°  ·  N 25.0°  ·  ' + N + ' NODES  ·  LIVE', CX, CY + R * 1.19);
+        ctx.fillText('E ' + Math.abs(lonNow).toFixed(1) + '°  ·  N 25.0°  ·  ' + NODE_COUNT + ' NODES  ·  LIVE', CX, CY + R * 1.19);
       }
     }
 

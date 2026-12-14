@@ -4,6 +4,7 @@
 <script>document.documentElement.classList.add("js")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="canonical" href="https://zhouyaobai.github.io/qccg/signup.html">
 <title>报名参演 ·《青春创·歌》</title>
 <meta name="description" content="《青春创·歌》第一季参演选手报名：年满 18 周岁不满 60 周岁，提交一首原创作品与清唱视频即可报名。">
 <link rel="icon" href="assets/img/favicon-64.png" sizes="64x64">
@@ -112,13 +113,9 @@
             <select id="agency" name="agency"><option>否</option><option>是</option></select>
           </div>
           <div class="field full">
-            <label for="video">原创歌曲清唱视频 *</label>
-            <label class="upload" for="video">
-              <span class="up-t">点击或拖拽文件到此处上传</span>
-              <span class="up-h">支持 .mp4 / .mov / .webm，单个文件不超过 500MB</span>
-              <span class="up-f" data-file-name></span>
-              <input id="video" name="video" type="file" accept="video/mp4,video/quicktime,video/webm">
-            </label>
+            <label for="video">原创歌曲清唱视频链接 *</label>
+            <input id="video" name="video" type="url" inputmode="url" placeholder="https:// 网盘 / 视频号分享链接">
+            <p class="hintline">把清唱视频原片放进百度网盘、腾讯微云、夸克或 Google Drive，或上传视频号，再把<b>无需登录即可查看</b>的分享链接贴到这里。单文件 500MB 以内。</p>
           </div>
           <div class="field full">
             <label for="exp">过往节目或比赛经历（含名次）</label>
@@ -141,6 +138,11 @@
           <div class="field full">
             <button class="btn btn-ink" type="submit" style="justify-self:start">提交报名申请</button>
             <p class="form-note" data-result></p>
+            <div class="form-fallback" data-fallback hidden>
+              <p class="form-note">邮件客户端没有自动打开？复制下面这段信息，发送到 contact@yyxtv.com，或加微信 133 9731 5886 交给节目组。</p>
+              <textarea class="fallback-text" data-summary readonly rows="7"></textarea>
+              <button class="btn btn-line" type="button" data-copy>复制报名信息</button>
+            </div>
           </div>
         </form>
       </div>
@@ -150,7 +152,7 @@
         <ul>
           <li>年满 18 周岁、不满 60 周岁，凭本人有效证件参演。</li>
           <li>作品须为本人原创，词曲完整，谢绝 AI 生成、抄袭与改编他人作品。</li>
-          <li>需上传原创歌曲清唱视频，500MB 以内。</li>
+          <li>需提交原创歌曲清唱视频链接（网盘或视频号，可公开查看），单文件 500MB 以内。</li>
           <li>入选选手的交通、住宿、饮食费用自理。</li>
           <li>入选后请保持电话与邮箱畅通，改期或失联视为放弃。</li>
         </ul>

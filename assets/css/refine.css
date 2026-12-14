@@ -33,7 +33,7 @@ body{font-feature-settings:"palt" 1,"kern" 1; letter-spacing:.005em}
 .kicker::before{width:32px}
 
 /* ---------- 留白：放大一档 ---------- */
-.pad{padding-block:clamp(88px,10.5vw,164px)}
+.pad{padding-block:clamp(68px,8vw,118px)}
 .pad-s{padding-block:clamp(64px,7vw,104px)}
 .wrap{max-width:1220px}
 
@@ -241,8 +241,12 @@ body::before{opacity:.062}
 .step,.tl-item{padding-block:30px}
 
 /* 嘉宾标签在浅色衣料上的可读性 */
-.cast-info .role{text-shadow:0 1px 10px rgba(6,28,24,.95),0 0 2px rgba(6,28,24,.9)}
-.cast-info .name{text-shadow:0 2px 16px rgba(6,28,24,.55)}
+.cast-card::after{
+  background:linear-gradient(0deg,rgba(8,34,29,.97) 0%,rgba(8,34,29,.88) 14%,rgba(8,34,29,.52) 30%,rgba(8,34,29,.12) 46%,rgba(8,34,29,0) 60%);
+}
+.cast-info{padding:22px 20px 24px}
+.cast-info .role{color:var(--gold-2);text-shadow:0 1px 12px rgba(4,20,17,.98),0 0 3px rgba(4,20,17,.95);opacity:1}
+.cast-info .name{text-shadow:0 2px 18px rgba(4,20,17,.85)}
 
 /* 深色页头的正文提亮，避免压在深绿上发灰 */
 .page-head .lead,.on-dark .lead{color:rgba(226,238,231,.82)}
