@@ -709,6 +709,16 @@
     bgmEl.addEventListener("playing", function(){ bgmMark(!bgmEl.muted); });
     bgmEl.addEventListener("pause", function(){ bgmMark(false); });
 
+    // 缓冲就绪后再补一次静音起播：先让音频跑起来，首个手势只负责“解除静音”，出声零延迟
+    function bgmMutedWarm(){
+      if(bgmUnlocked || sessionStorage.getItem(BGM_KEY) === "1") return;
+      if(!bgmEl.paused) return;
+      bgmEl.muted = true; bgmEl.volume = 0;
+      bgmPlay();
+    }
+    bgmEl.addEventListener("loadeddata", bgmMutedWarm);
+    bgmEl.addEventListener("canplay", bgmMutedWarm);
+
     // 静音占位已起播时，持续尝试解除静音：一旦浏览器放行（站点权限 / 媒体参与度达标）立即有声
     function bgmRetry(){
       if(bgmUnlocked || bgmTries++ > 40) return;          // 首屏 20 秒内每 500ms 试一次
