@@ -1,438 +1,552 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<script>document.documentElement.classList.add("js")</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>《青春创·歌》全球华语原创音乐综艺 · 官网</title>
-<meta name="description" content="《青春创·歌》是由湖南广播电视台国际频道与湖南青春创文化发展有限公司联合打造的全球华语原创音乐综艺。真唱真创，五大洲百城唱区，面向全球华语原创音乐人。">
-<meta property="og:title" content="《青春创·歌》全球华语原创音乐综艺">
-<meta property="og:description" content="真唱真创 · 一曲知一城。五大洲百城唱区陆续开放，全球报名中。">
+<title>青春创·歌 · 声场 / 全球华语原创音乐综艺 2026</title>
+<meta name="description" content="《青春创·歌》第一季：真唱、真创、一曲知一城。五大洲百城唱区，全球华语原创音乐人报名中。">
+<meta property="og:title" content="青春创·歌 · 声场">
+<meta property="og:description" content="真唱 · 真创 · 一曲知一城。首季 2026，全球华语原创音乐。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="青春创·歌">
 <meta property="og:url" content="https://zhouyaobai.github.io/qccg/">
 <meta property="og:image" content="https://zhouyaobai.github.io/qccg/assets/img/og-cover.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="675">
-<meta property="og:image:alt" content="《青春创·歌》全球华语原创音乐综艺">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07070a">
 <link rel="canonical" href="https://zhouyaobai.github.io/qccg/">
-<link rel="icon" href="assets/img/favicon-64.png" sizes="64x64">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon-180.png">
-<link rel="preload" as="image" href="assets/img/kv-hero.webp" imagesrcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" imagesizes="(max-width:900px) 390px, 100vw" fetchpriority="high">
-<link rel="stylesheet" href="assets/css/site.css">
-  <link rel="stylesheet" href="assets/css/hero-v2.css">
-  <link rel="stylesheet" href="assets/css/globe.css">
-<link rel="stylesheet" href="assets/css/refine.css">
+<link rel="icon" href="assets/img/favicon-64.png">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Anton&family=Noto+Sans+SC:wght@300;400;500;700;900&family=Noto+Serif+SC:wght@600;900&display=swap">
+<link rel="stylesheet" href="assets/css/field.css">
 </head>
 <body>
+<div class="grain"></div>
+<div class="scan"></div>
+<div class="cur"></div>
+<div class="cur-ring"></div>
+<div class="progress"><i id="progressBar"></i></div>
 
+<!-- 载入 -->
+<div class="loader" id="loader">
+  <div class="loader-in">
+    <span class="loader-num" id="loaderNum">000</span>
+    <span class="loader-txt">青春创·歌 / 全球华语原创音乐 · 首季 2026</span>
+  </div>
+  <div class="loader-bar"><i id="loaderBar"></i></div>
+</div>
+
+<!-- 导航 -->
 <header class="nav" id="nav">
-  <div class="nav-in">
-    <a class="brand" href="index.html">
-      <img loading="lazy" decoding="async" src="assets/img/logo-white.webp" width="560" height="154" alt="青春创·歌">
-      <span class="brand-txt">青春创·歌</span>
-    </a>
-    <nav class="nav-links">
-      <a href="#program">节目</a>
-      <a href="#zones">创区</a>
-      <a href="globe.html">百城</a>
-      <a href="#format">赛制</a>
-      <a href="#cast">主创</a>
-      <a href="#theme">主题曲</a>
-      <a class="has-badge" href="yunnan.html">云南创区<span class="nav-badge">启动中</span></a>
-    </nav>
-    <a class="nav-cta" href="signup.html">报名参演</a>
+  <a class="brand" href="#top">
+    <img src="assets/img/logo-white.webp" alt="青春创·歌" width="560" height="154">
+    <span class="brand-txt"><b>青春创·歌</b><em>Youth Original Music</em></span>
+  </a>
+  <nav class="nav-links">
+    <a href="#about"><i>01</i><span>节目</span></a>
+    <a href="#zones"><i>02</i><span>创区</span></a>
+    <a href="#cities"><i>03</i><span>百城</span></a>
+    <a href="#process"><i>04</i><span>赛制</span></a>
+    <a href="#cast"><i>05</i><span>主创</span></a>
+    <a href="#artists"><i>06</i><span>音乐人</span></a>
+    <a href="#theme"><i>07</i><span>主题曲</span></a>
+  </nav>
+  <div class="nav-right">
+    <a class="nav-cta" href="signup.html" data-mag><span>报名参演</span><em>APPLY</em></a>
+    <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false"><i></i><i></i></button>
   </div>
 </header>
 
-<!-- 首屏 -->
-<section class="hero">
-  <div class="hero-bg" aria-hidden="true">
-    <img fetchpriority="high" decoding="async" src="assets/img/kv-hero.webp" srcset="assets/img/kv-hero-800.webp 800w, assets/img/kv-hero.webp 1600w" sizes="100vw" width="1600" height="900" alt="">
-  </div>
-  <div class="hero-glow" aria-hidden="true"></div>
-  <div class="hero-beam" aria-hidden="true"><i></i><i></i></div>
-  <div class="hero-noise" aria-hidden="true"></div>
-  <div class="hero-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="menu" id="menu">
+  <a href="#about"><span>01</span><b>节目</b></a>
+  <a href="#zones"><span>02</span><b>创区</b></a>
+  <a href="#cities"><span>03</span><b>百城</b></a>
+  <a href="#process"><span>04</span><b>赛制</b></a>
+  <a href="#cast"><span>05</span><b>主创</b></a>
+  <a href="#artists"><span>06</span><b>音乐人</b></a>
+  <a href="#theme"><span>07</span><b>主题曲</b></a>
+  <a href="yunnan.html"><span>08</span><b>云南创区</b></a>
+  <a href="signup.html"><span>09</span><b>报名参演</b></a>
+  <p class="menu-foot">湖南国际频道 × 湖南青春创文化 · 2026</p>
+</div>
 
+<!-- 首屏 -->
+<section class="hero" id="top">
+  <canvas id="heroField"></canvas>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-grid" aria-hidden="true"></div>
   <div class="hero-in">
     <div class="hero-copy">
-      <p class="hero-eyebrow">
-        <span class="line"></span>
-        <span>湖南国际频道 × 湖南青春创文化</span>
-        <span class="en">Global Chinese Original Music</span>
+      <p class="eyebrow">
+        <span class="sep"></span>
+        <span><b>湖南国际频道</b> × 湖南青春创文化</span>
+        <span>GLOBAL CHINESE ORIGINAL MUSIC</span>
       </p>
       <h1 class="hero-title" aria-label="青春创·歌">
-        <span class="ch" style="--n:0">青</span><span class="ch" style="--n:1">春</span><span class="ch gold" style="--n:2">创</span><span class="ch dot" style="--n:3">·</span><span class="ch" style="--n:4">歌</span>
-        <span class="hero-seal" aria-hidden="true"><em>2026</em><i>首季</i></span>
+        <span class="ht-line"><span class="ch" style="--i:0">青</span><span class="ch" style="--i:1">春</span></span>
+        <span class="ht-line ht-line2"><span class="ch" style="--i:2">创</span><span class="ch dot" style="--i:3">·</span><span class="ch gold" style="--i:4">歌</span><span class="ht-en">SEASON 2026</span></span>
       </h1>
-      <p class="hero-sub">真唱 · 真创 · 一曲知一城<span class="hero-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></p>
-      <p class="hero-p">《青春创·歌》第一季面向全球华语原创音乐人开放，由湖南广播电视台国际频道与湖南青春创文化发展有限公司联合推出。节目坚持真唱真创，不设固定演绎套路，鼓励原创作品与多元曲风。创区按计划在全球陆续设立。</p>
+      <p class="hero-sub">
+        真唱 <b>·</b> 真创 <b>·</b> 一曲知一城
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </p>
+      <p class="hero-p">第一季面向全球华语原创音乐人开放。不设固定演绎套路，<em>不接受 AI 生成作品</em>；创区按城市落地——采风、创作、登台，一首歌认一座城。</p>
       <div class="hero-actions">
-        <a class="btn btn-gold btn-arrow" href="signup.html">立即报名</a>
-        <a class="btn btn-line" href="#zones">看创区现场</a>
-      </div>
-      <div class="hero-countdown">
-        <span class="cd-label">主题曲征集 · 距截止</span>
-        <b class="cd-num" data-cd>—</b>
-        <a class="cd-link" href="signup.html#theme">投稿 →</a>
+        <a class="btn btn-lime" href="signup.html" data-mag><span>立即报名</span><span class="ar">→</span></a>
+        <a class="btn btn-ghost" href="#zones" data-mag><span>看创区现场</span><span class="ar">↓</span></a>
       </div>
     </div>
+    <div class="hero-side" aria-hidden="true">GLOBAL · 100+ CITIES · ORIGINAL ONLY</div>
   </div>
+  <div class="hero-foot">
+    <div class="hero-stats">
+      <div><b>100<i>+</i></b><span>覆盖国家与地区</span></div>
+      <div><b>百城</b><span>五大洲唱区布局</span></div>
+      <div><b>10<i>万</i></b><span>主题曲入选奖金</span></div>
+      <div><b>18<i>–</i>60</b><span>周岁 · 实名报名</span></div>
+    </div>
+    <div class="scroll-cue"><span>SCROLL</span><i></i></div>
+  </div>
+</section>
 
-  <div class="hero-meta">
-    <span>首季 <b>2026</b></span>
-    <span>创区 <b>陆续开放中</b></span>
-    <span>播出 <b>湖南国际频道</b></span>
-    <span>覆盖 <b>全球 100+ 国家和地区</b></span>
+<!-- 跑马灯 -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="ticker1">
+    <span><b>真唱</b></span><span>·</span><span><b>真创</b></span><span>·</span><span><b>一曲知一城</b></span><span><em>CHANGSHA</em></span><span>长沙</span><span><em>WUHAN</em></span><span>武汉</span><span><em>CHENGDU</em></span><span>成都</span><span><em>ZHANGZHOU</em></span><span>漳州</span><span><em>YUNNAN</em></span><span>云南</span><span><em>SHENZHEN</em></span><span>深圳</span><span><em>100+ CITIES</em></span><span>全球华语原创音乐</span>
   </div>
-  <div class="hero-zones" aria-label="创区状态">
-    <span class="hz-cap">City Zones · 2026</span>
-    <span class="hz"><b>长沙</b>已收官<i></i></span>
-    <span class="hz live"><b>武汉</b>展演中<i></i></span>
-    <span class="hz"><b>成都</b>12.16 启幕<i></i></span>
-    <span class="hz"><b>漳州</b>已启幕<i></i></span>
-    <span class="hz"><b>云南</b>启动中<i></i></span>
+</div>
+
+<!-- 01 节目 -->
+<span class="anchor" id="program"></span><section class="sec about" id="about">
+  <div class="wrap">
+    <div class="about-head">
+      <div>
+        <span class="sec-tag reveal">01 / ABOUT</span>
+        <h2 class="big reveal" style="--d:.06s">只认<br><em>真东西</em></h2>
+      </div>
+      <div>
+        <p class="about-lead reveal" style="--d:.1s">《青春创·歌》由湖南广播电视台国际频道与湖南青春创文化发展有限公司联合推出。节目<b>坚持真唱真创</b>，把创作放回城市现场：进老字号，进非遗工坊，进街巷，<u>写完再上台</u>。</p>
+        <p class="lead reveal" style="--d:.18s;margin-top:22px">同步推出的原创扶持计划面向独立音乐人、校园歌手与不同曲风的创作者，线上报名与线下展演结合，提供展示机会、专业指导与行业资源。</p>
+      </div>
+    </div>
+
+    <div class="principle reveal">
+      <div>
+        <span class="pr-idx">/ 01</span>
+        <h3><i>真</i>唱</h3>
+        <p>现场开口演唱，不做后期修音，不接受假唱。</p>
+      </div>
+      <div>
+        <span class="pr-idx">/ 02</span>
+        <h3><i>真</i>创</h3>
+        <p>作品须为本人原创，词曲完整，不接受 AI 生成作品。</p>
+      </div>
+      <div>
+        <span class="pr-idx">/ 03</span>
+        <h3><i>真</i>落地</h3>
+        <p>创区按城市组织采风、展演与登台，创作素材取自当地。</p>
+      </div>
+    </div>
+
+    <figure class="about-photo reveal">
+      <img src="assets/img/launch-stage.webp" alt="《青春创·歌》全球启动仪式新闻发布会现场" width="900" height="558" loading="lazy">
+      <figcaption><b>2026.04.18</b> 长沙 · 全球启动仪式新闻发布会</figcaption>
+    </figure>
   </div>
 </section>
 
 <!-- 数字 -->
-<section class="bg-forest">
-  <div class="wide">
-    <div class="stats">
-      <div><b>100+</b><span>覆盖国家与地区</span></div>
-      <div><b>百城</b><span>五大洲唱区布局</span></div>
-      <div><b>10 万</b><span>主题曲入选奖金</span></div>
-      <div><b>18–60</b><span>周岁，实名报名</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- 01 节目 -->
-<section id="program" class="pad">
-  <div class="wrap">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">01</div>
-      <div>
-        <span class="kicker">About</span>
-        <h2 class="h2">面向全球华语原创音乐人的原创音乐节目</h2>
-        <p class="lead">《青春创·歌》由湖南广播电视台国际频道与湖南青春创文化发展有限公司联合推出，是一档面向全球华语原创音乐人的原创音乐节目。节目坚持“真唱真创”，不设固定演绎套路，鼓励个性化表达与多元音乐风格。</p>
-      </div>
-    </div>
-    <div class="split" data-reveal>
-      <div class="media media-wide">
-        <img loading="lazy" decoding="async" src="assets/img/launch-stage.webp" width="900" height="558" alt="《青春创·歌》全球启动仪式新闻发布会现场">
-        <div class="media-caption">2026 年 4 月 18 日 · 长沙 · 全球启动仪式新闻发布会</div>
-      </div>
-      <div>
-        <h3 class="h3">节目原则</h3>
-        <ul class="prize-list" style="border-top-color:var(--paper-3)">
-          <li style="border-bottom-color:var(--paper-3);color:var(--ink-2)"><b style="color:var(--jade)">真唱</b>现场开口演唱，不做后期修音，不接受假唱。</li>
-          <li style="border-bottom-color:var(--paper-3);color:var(--ink-2)"><b style="color:var(--jade)">真创</b>作品须为本人原创，词曲完整，不接受 AI 生成作品。</li>
-          <li style="border-bottom-color:var(--paper-3);color:var(--ink-2)"><b style="color:var(--jade)">真落地</b>创区按城市组织采风、展演与登台，创作素材取自当地。</li>
-        </ul>
-        <p class="lead" style="margin-top:22px">同步推出的《青春创·歌》原创扶持计划，面向独立音乐人、校园歌手与不同曲风的创作者，通过线上报名与线下展演相结合的方式，提供展示机会、专业指导与行业资源。</p>
-        <p class="small" style="margin-top:12px">主办：湖南青春创文化发展有限公司　联合打造：湖南广播电视台国际频道</p>
-      </div>
-    </div>
+<section class="stats">
+  <div class="stats-in">
+    <div><b data-count="100" data-suffix="+">0</b><span>覆盖国家与地区</span></div>
+    <div><b data-count="100" data-suffix="城">0</b><span>五大洲唱区布局</span></div>
+    <div><b data-count="10" data-suffix="万">0</b><span>主题曲入选奖金</span></div>
+    <div><b data-count="18" data-suffix="–60">0</b><span>周岁 · 实名报名</span></div>
   </div>
 </section>
 
 <!-- 02 创区 -->
-<section id="zones" class="pad bg-paper-2">
-  <div class="wide">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">02</div>
-      <div>
-        <span class="kicker">City zones</span>
-        <h2 class="h2">每个创区对应一座城市，创作素材取自当地</h2>
-        <p class="lead">创区按在地创作流程组织：创作者进入当地老字号、非遗工坊与街巷采集素材，据此完成原创作品，并在实景舞台展演。</p>
+<section class="zones" id="zones">
+  <div class="zones-head">
+    <div>
+      <span class="sec-tag reveal">02 / CITY ZONES</span>
+      <h2 class="big reveal" style="--d:.06s">城市先开口<br>人再<em>唱</em></h2>
+      <div class="zones-progress"><b id="zoneNow">01</b><span>/ 05</span><i><em id="zoneBar"></em></i></div>
+    </div>
+    <p class="lead reveal" style="--d:.12s">每个创区对应一座城市。创作者进入当地老字号、非遗工坊与街巷采集素材，据此完成原创作品，并在实景舞台展演。左右滚动看完整条街。</p>
+  </div>
+
+  <div class="zones-pin" id="zonesPin">
+    <div class="zones-sticky">
+      <div class="zones-track" id="zoneTrack">
+
+        <article class="zone-panel">
+          <div class="zp-media">
+            <span class="zp-idx">01</span>
+            <img src="assets/img/changsha-start.webp" alt="长沙创区启动仪式" loading="lazy">
+          </div>
+          <div class="zp-copy">
+            <span class="zp-status">已收官</span>
+            <h3><span>长沙</span><em>CHANGSHA</em></h3>
+            <p class="zp-text">创区主题「百年匠心 青春新发」。初展演设在橘子洲 · 江天暮雪，百余名原创音乐人参与，十位进入总展演，十佳获得全球展演资格。</p>
+            <ul class="zp-meta">
+              <li><b>主题</b><span>百年匠心 青春新发</span></li>
+              <li><b>展期</b><span>2026.10.05 — 10.26</span></li>
+              <li><b>现场</b><span>橘子洲 · 江天暮雪</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="zone-panel">
+          <div class="zp-media">
+            <span class="zp-idx">02</span>
+            <img src="assets/img/wuhan-stage.webp" alt="武汉创区启动仪式" loading="lazy">
+          </div>
+          <div class="zp-copy">
+            <span class="zp-status live on">展演中</span>
+            <h3><span>武汉</span><em>WUHAN</em></h3>
+            <p class="zp-text">首场展演于 12 月 12—13 日在 Sky Castle 天空之城文旅融合店举行，并组织全城移动快闪选拔，以巴士巡游城市地标的形式开展现场演唱。</p>
+            <ul class="zp-meta">
+              <li><b>首场</b><span>2026.12.12 — 12.13</span></li>
+              <li><b>场地</b><span>Sky Castle 天空之城</span></li>
+              <li><b>周期</b><span>每周六日 · 全城快闪</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="zone-panel is-type">
+          <div class="zp-graphic">
+            <span class="zg-en">CHENGDU</span>
+            <span class="zg-cn">成都</span>
+            <span class="zg-tag">03 / 12.16 启幕</span>
+          </div>
+          <div class="zp-copy">
+            <span class="zp-status live">即将启幕</span>
+            <h3><span>成都</span><em>CHENGDU</em></h3>
+            <p class="zp-text">创区以街巷与市井生活为创作主题，12 月 16 日启幕，报名通道持续开放。写火锅、写夜市、写一条巷子的下午。</p>
+            <ul class="zp-meta">
+              <li><b>启幕</b><span>2026.12.16</span></li>
+              <li><b>主题</b><span>街巷与市井生活</span></li>
+              <li><b>状态</b><span>报名通道开放中</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="zone-panel is-type">
+          <div class="zp-graphic">
+            <span class="zg-en">ZHANGZHOU</span>
+            <span class="zg-cn">漳州</span>
+            <span class="zg-tag">04 / 11.24 启幕</span>
+          </div>
+          <div class="zp-copy">
+            <span class="zp-status">已启幕</span>
+            <h3><span>漳州</span><em>ZHANGZHOU</em></h3>
+            <p class="zp-text">音乐导师杰米（台湾）负责创区音乐指导，采风与交流覆盖当地核心景区、商圈与城市公园，已举办多场原创音乐交流活动。</p>
+            <ul class="zp-meta">
+              <li><b>启幕</b><span>2026.11.24</span></li>
+              <li><b>导师</b><span>杰米（台湾）</span></li>
+              <li><b>覆盖</b><span>景区 · 商圈 · 城市公园</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="zone-panel is-type">
+          <div class="zp-graphic">
+            <span class="zg-en">YUNNAN</span>
+            <span class="zg-cn">云南</span>
+            <span class="zg-tag">05 / 16 州市 · 启动中</span>
+          </div>
+          <div class="zp-copy">
+            <span class="zp-status live">启动中</span>
+            <h3><span>云南</span><em>YUNNAN</em></h3>
+            <p class="zp-text">创区已启动，16 个州市的在地采风、原创征集与州市展演计划将陆续公布，高校、文旅与品牌合作同步开放。</p>
+            <ul class="zp-meta">
+              <li><b>范围</b><span>16 个州市</span></li>
+              <li><b>采风</b><span>村寨 · 非遗工坊 · 老字号</span></li>
+              <li><b>合作</b><span>高校 · 文旅 · 品牌</span></li>
+            </ul>
+          </div>
+        </article>
+
       </div>
     </div>
+  </div>
+  <p class="zones-note">深圳创区已于 2026 年 4 月签约，具体安排待公布。各创区时间、场地与报名截止以主办方正式公告为准。</p>
+</section>
 
-    <div class="zones" data-reveal>
-      <article class="zone">
-        <figure><img loading="lazy" decoding="async" src="assets/img/changsha-start.webp" width="900" height="510" alt="长沙创区启动仪式"><figcaption>01 / 长沙</figcaption></figure>
-        <div class="zone-body">
-          <h3>长沙 · 已收官</h3>
-          <p>创区主题“百年匠心 青春新发”，初展演设在橘子洲·江天暮雪，百余名原创音乐人参与，十位进入总展演，十佳获得全球展演资格。</p>
-          <span class="zone-tag">2026.10.05 — 10.26</span>
-        </div>
-      </article>
-
-      <article class="zone">
-        <figure><img loading="lazy" decoding="async" src="assets/img/wuhan-stage.webp" width="900" height="675" alt="武汉创区启动仪式"><figcaption>02 / 武汉</figcaption></figure>
-        <div class="zone-body">
-          <h3>武汉 · 展演中</h3>
-          <p>首场展演于 12 月 12—13 日在 Sky Castle 天空之城文旅融合店举行，并组织全城移动快闪选拔，以巴士巡游城市地标的形式开展现场演唱。</p>
-          <span class="zone-tag">2026.12.12 起 · 每周六日</span>
-        </div>
-      </article>
-
-      <article class="zone">
-        <figure class="is-type"><div class="zt"><span>CHENGDU</span><b>成都</b></div><figcaption>03 / 成都</figcaption></figure>
-        <div class="zone-body">
-          <h3>成都 · 12 月 16 日启幕</h3>
-          <p>创区以街巷与市井生活为创作主题，12 月 16 日启幕，报名通道持续开放。</p>
-          <span class="zone-tag">2026.12.16 启幕</span>
-        </div>
-      </article>
-
-      <article class="zone">
-        <figure class="is-type"><div class="zt"><span>ZHANGZHOU</span><b>漳州</b></div><figcaption>04 / 漳州</figcaption></figure>
-        <div class="zone-body">
-          <h3>漳州 · 已启幕</h3>
-          <p>音乐导师杰米（台湾）负责创区音乐指导，采风与交流覆盖当地核心景区、商圈与城市公园，已举办多场原创音乐交流活动。</p>
-          <span class="zone-tag">2026.11.24 启幕</span>
-        </div>
-      </article>
-
-      <article class="zone">
-        <figure class="is-type"><div class="zt"><span>YUNNAN</span><b>云南</b></div><figcaption>05 / 云南</figcaption></figure>
-        <div class="zone-body">
-          <h3>云南 · 启动中</h3>
-          <p>创区已启动，16 个州市的在地采风、原创征集与州市展演计划将陆续公布，高校、文旅与品牌合作同步开放。</p>
-          <a class="zone-tag" href="yunnan.html" style="text-decoration:underline">了解云南创区 →</a>
-        </div>
-      </article>
+<!-- 03 百城 -->
+<section class="sec globe" id="cities">
+  <div class="globe-in">
+    <div class="globe-stage">
+      <span class="globe-num" aria-hidden="true">100+</span>
+      <canvas id="globe"></canvas>
     </div>
-    <p class="hint">← 左右滑动查看全部创区。深圳创区已于 2026 年 4 月签约，具体安排待公布。</p>
+    <div class="globe-copy">
+      <span class="sec-tag reveal">03 / 100+ CITIES</span>
+      <h2 class="reveal" style="--d:.06s">一首歌，<br>绕地球<em>一圈</em></h2>
+      <p class="lead reveal" style="--d:.12s">湖南十四市州与云南十六州市已在图中标注，其余创区将按计划陆续上线。华语写作者在哪个时区，唱区就开到哪个时区。</p>
+      <div class="chips reveal" style="--d:.18s">
+        <span class="hot">长沙</span><span class="hot">武汉</span><span class="hot">成都</span><span class="hot">漳州</span><span class="hot">深圳</span>
+        <span>株洲</span><span>湘潭</span><span>衡阳</span><span>邵阳</span><span>岳阳</span><span>常德</span><span>张家界</span><span>益阳</span><span>郴州</span><span>永州</span><span>怀化</span><span>娄底</span><span>湘西</span>
+        <span>昆明</span><span>曲靖</span><span>玉溪</span><span>大理</span><span>丽江</span><span>西双版纳</span>
+        <span>新加坡</span><span>吉隆坡</span><span>东京</span><span>首尔</span><span>悉尼</span><span>伦敦</span><span>巴黎</span><span>纽约</span><span>洛杉矶</span><span>多伦多</span><span>圣保罗</span><span>迪拜</span><span>约翰内斯堡</span>
+      </div>
+      <p class="globe-cap reveal" style="--d:.22s">全球华语原创音乐 · 百城唱区示意（非精确地理）</p>
+    </div>
   </div>
 </section>
 
-<!-- 全球百城 -->
-<section class="orb orb--embed" data-globe>
-  <canvas></canvas>
-  <div class="orb-copy">
-    <p class="orb-kicker">Global · 100+ cities</p>
-    <h2 class="orb-title">一首歌，<br>绕地球<em>一圈</em></h2>
-    <p class="orb-lead">湖南十四市州与云南十六州市已在图中标注，其余创区将按计划陆续上线。完整名单见百城名录。</p>
-    <a class="orb-go" href="globe.html">查看百城名录 <span>→</span></a>
+<!-- 云南 -->
+<section class="yn">
+  <div class="yn-in">
+    <span class="sec-tag reveal" style="color:var(--jade)">YUNNAN ZONE / 启动中</span>
+    <h2 class="reveal" style="--d:.05s">25 个民族<br>一座声音的<em>高原</em></h2>
+    <p class="lead reveal" style="--d:.12s">云南集中了全国 56 个民族中的 25 个。海菜腔、多声部大歌、彝族月琴、傣族章哈、纳西古乐——这些不是采样包，是要走进去听的东西。16 个州市，16 场展演。</p>
+    <div class="yn-tags reveal" style="--d:.18s">
+      <span>海菜腔</span><span>侗族大歌</span><span>彝族月琴</span><span>傣族章哈</span><span>纳西古乐</span>
+    </div>
+    <div class="hero-actions reveal" style="--d:.24s">
+      <a class="btn btn-ghost" href="yunnan.html" data-mag><span>了解云南创区</span><span class="ar">→</span></a>
+    </div>
   </div>
-  <p class="orb-cap">全球华语原创音乐 · 百城唱区示意（非精确地理）</p>
+  <div class="yn-marquee" aria-hidden="true">
+    <div class="ticker-track" id="ticker2">
+      <span><b>01</b> 昆明</span><span><b>02</b> 曲靖</span><span><b>03</b> 玉溪</span><span><b>04</b> 保山</span><span><b>05</b> 昭通</span><span><b>06</b> 丽江</span><span><b>07</b> 普洱</span><span><b>08</b> 临沧</span><span><b>09</b> 楚雄</span><span><b>10</b> 红河</span><span><b>11</b> 文山</span><span><b>12</b> 西双版纳</span><span><b>13</b> 大理</span><span><b>14</b> 德宏</span><span><b>15</b> 怒江</span><span><b>16</b> 迪庆</span>
+    </div>
+  </div>
 </section>
 
-<!-- 03 赛制 -->
-<section id="format" class="pad bg-forest on-dark">
-  <div class="wrap">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">03</div>
-      <div>
-        <span class="kicker">Process</span>
-        <h2 class="h2">创区执行的五个环节</h2>
-        <p class="lead">以长沙创区为例，创区依次完成采风、创作与登台，各环节由音乐主理人与青春鉴乐团现场执行。</p>
-      </div>
+<!-- 04 赛制 -->
+<span class="anchor" id="format"></span><section class="sec process" id="process">
+  <div class="process-in">
+    <div class="process-left">
+      <span class="sec-tag reveal">04 / PROCESS</span>
+      <h2 class="big reveal" style="--d:.05s">五个环节<br><span class="out">从报名到</span><br><em>全球舞台</em></h2>
+      <p class="lead reveal" style="--d:.12s;margin-top:20px">以长沙创区为例，创区依次完成采风、创作与登台，各环节由音乐主理人与青春鉴乐团现场执行。</p>
     </div>
-    <div class="timeline" data-reveal>
-      <div class="tl-item">
-        <div class="date">Step 01</div>
-        <div><h3>线上报名</h3><p>报名信息须实名，提交原创作品与清唱视频链接；参演者年龄 18—60 周岁，作品须为本人原创。</p></div>
-        <div class="place">全年开放</div>
+    <div class="steps">
+      <div class="step reveal">
+        <span class="step-idx">01</span>
+        <div><h3>线上报名</h3><p>实名提交原创作品与清唱视频链接；参演者年龄 18—60 周岁，作品须为本人原创。</p></div>
+        <span class="step-meta">全年开放</span>
       </div>
-      <div class="tl-item">
-        <div class="date">Step 02</div>
+      <div class="step reveal" style="--d:.05s">
+        <span class="step-idx">02</span>
         <div><h3>创区初展演</h3><p>百余名原创音乐人在城市实景舞台分组竞演，由音乐主理人现场点评。</p></div>
-        <div class="place">创区首周</div>
+        <span class="step-meta">创区首周</span>
       </div>
-      <div class="tl-item">
-        <div class="date">Step 03</div>
+      <div class="step reveal" style="--d:.1s">
+        <span class="step-idx">03</span>
         <div><h3>在地采风</h3><p>创作者进入当地老字号、非遗工坊与文化地标采集素材，作为后续原创作品的创作依据。</p></div>
-        <div class="place">展演期间</div>
+        <span class="step-meta">展演期间</span>
       </div>
-      <div class="tl-item">
-        <div class="date">Step 04</div>
-        <div><h3>创区总展演</h3><p>十位创作者在山水实景舞台登台，由青春鉴乐团进行跨界品鉴，现场与线上同步呈现。</p></div>
-        <div class="place">创区收官</div>
+      <div class="step reveal" style="--d:.15s">
+        <span class="step-idx">04</span>
+        <div><h3>创区总展演</h3><p>十位创作者在山水实景舞台登台，由青春鉴乐团跨界品鉴，现场与线上同步呈现。</p></div>
+        <span class="step-meta">创区收官</span>
       </div>
-      <div class="tl-item">
-        <div class="date">Step 05</div>
+      <div class="step reveal" style="--d:.2s">
+        <span class="step-idx">05</span>
         <div><h3>年度盛典与全球巡演</h3><p>创区十佳获得进入全球展演舞台的资格，百强音乐人进入年度盛典。</p></div>
-        <div class="place">年度</div>
+        <span class="step-meta">年度</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- 04 主创 -->
-<section id="cast" class="pad">
+<!-- 05 主创 -->
+<section class="sec cast" id="cast">
   <div class="wrap">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">04</div>
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
       <div>
-        <span class="kicker">Hosts &amp; Jury</span>
-        <h2 class="h2">主持人与首席评委</h2>
-        <p class="lead">主持人负责现场流程，首席评委负责作品评议。</p>
+        <span class="sec-tag reveal">05 / HOSTS &amp; JURY</span>
+        <h2 class="big reveal" style="--d:.05s">台前的<em>人</em></h2>
       </div>
+      <p class="lead reveal" style="--d:.1s;max-width:24em">主持人负责现场流程，首席评委负责作品评议。他们听的是作品，不是包装。</p>
     </div>
-    <div class="cast" data-reveal>
-      <div class="cast-card">
-        <img loading="lazy" decoding="async" src="assets/img/cast-duhaitao.webp" width="517" height="827" alt="主持人 杜海涛">
-        <div class="cast-info"><div class="role">主持人</div><div class="name">杜海涛</div></div>
-      </div>
-      <div class="cast-card">
-        <img loading="lazy" decoding="async" src="assets/img/cast-fengqing.webp" width="517" height="827" alt="主持人 冯青">
-        <div class="cast-info"><div class="role">主持人 · 湖南卫视 / 芒果TV</div><div class="name">冯　青</div></div>
-      </div>
-      <div class="cast-card">
-        <img loading="lazy" decoding="async" src="assets/img/cast-huhaiquan.webp" width="517" height="827" alt="首席评委 胡海泉">
-        <div class="cast-info"><div class="role">首席评委</div><div class="name">胡海泉</div></div>
-      </div>
-      <div class="cast-card">
-        <img loading="lazy" decoding="async" src="assets/img/cast-liaoyong.webp" width="517" height="827" alt="首席评委 廖勇">
-        <div class="cast-info"><div class="role">首席评委 · 作曲家</div><div class="name">廖　勇</div></div>
-      </div>
+
+    <div class="cast-grid">
+      <article class="cast-card reveal" data-tilt>
+        <img src="assets/img/cast-duhaitao.webp" alt="主持人 杜海涛" loading="lazy">
+        <span class="cast-num">01</span>
+        <div class="cast-info"><div class="cast-role">主持人</div><div class="cast-name">杜海涛</div></div>
+        <span class="cast-hover">HOST</span>
+      </article>
+      <article class="cast-card reveal" style="--d:.06s" data-tilt>
+        <img src="assets/img/cast-fengqing.webp" alt="主持人 冯青" loading="lazy">
+        <span class="cast-num">02</span>
+        <div class="cast-info"><div class="cast-role">主持人 · 湖南卫视 / 芒果TV</div><div class="cast-name">冯　青</div></div>
+        <span class="cast-hover">HOST</span>
+      </article>
+      <article class="cast-card reveal" style="--d:.12s" data-tilt>
+        <img src="assets/img/cast-huhaiquan.webp" alt="首席评委 胡海泉" loading="lazy">
+        <span class="cast-num">03</span>
+        <div class="cast-info"><div class="cast-role">首席评委</div><div class="cast-name">胡海泉</div></div>
+        <span class="cast-hover">JURY</span>
+      </article>
+      <article class="cast-card reveal" style="--d:.18s" data-tilt>
+        <img src="assets/img/cast-liaoyong.webp" alt="首席评委 廖勇" loading="lazy">
+        <span class="cast-num">04</span>
+        <div class="cast-info"><div class="cast-role">首席评委 · 作曲家</div><div class="cast-name">廖　勇</div></div>
+        <span class="cast-hover">JURY</span>
+      </article>
     </div>
-    <div class="split" style="margin-top:clamp(36px,5vw,64px)" data-reveal>
+
+    <div class="crew">
       <div>
-        <h3 class="h3">主创团队</h3>
-        <p class="lead" style="margin-top:14px">蔡莲花（湖南国际频道党总支书记、执行董事、总经理）与蒲进（节目总监制／总策划）负责节目推进，总导演秦敏毅负责创作方向与全球招募规划。长沙创区另设音乐主理人：廖勇、栗锦、张玉梅。</p>
-        <p class="small" style="margin-top:12px">启动仪式现场登台的海外音乐人包括菲比·海恩斯、帕朗·洛克希尔普、罗艺恒、杨艺娜。</p>
+        <h3>主创团队</h3>
+        <p><b>蔡莲花</b>（湖南国际频道党总支书记、执行董事、总经理）与<b>蒲进</b>（节目总监制／总策划）负责节目推进，总导演<b>秦敏毅</b>负责创作方向与全球招募规划。长沙创区音乐主理人：<b>廖勇、栗锦、张玉梅</b>。</p>
+        <p style="margin-top:12px">启动仪式登台的海外音乐人包括菲比·海恩斯、帕朗·洛克希尔普、罗艺恒、杨艺娜。</p>
       </div>
-      <div class="media media-wide">
-        <img loading="lazy" decoding="async" src="assets/img/launch-hall.webp" width="891" height="552" alt="《青春创·歌》全球启动仪式新闻发布会会场">
-        <div class="media-caption">2026.04.18 · 长沙 · 全球启动仪式</div>
+      <div class="crew-img">
+        <img src="assets/img/launch-hall.webp" alt="全球启动仪式会场" loading="lazy">
       </div>
     </div>
   </div>
 </section>
 
-<!-- 05 音乐人 -->
-<section id="works" class="pad bg-paper-2">
-  <div class="wrap">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">05</div>
+<!-- 06 音乐人 -->
+<span class="anchor" id="works"></span><section class="sec artists" id="artists">
+  <div class="wrap" id="artistList">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px">
       <div>
-        <span class="kicker">Artists</span>
-        <h2 class="h2">报名者的作品与背景</h2>
-        <p class="lead">报名者包括高校唱作人、海外华语歌手、国风创作者与乐队主唱。长沙创区总展演作品《草本非茶》《山河开卷》《城市浪潮》《嚼火》，均取材于湖南老字号与非遗采风。</p>
+        <span class="sec-tag reveal">06 / ARTISTS</span>
+        <h2 class="big reveal" style="--d:.05s">报名的人<br>已经在<em>写歌</em></h2>
       </div>
+      <p class="lead reveal" style="--d:.1s;max-width:26em">高校唱作人、海外华语歌手、国风创作者与乐队主唱。下面是他们交上来的第一批作品。</p>
     </div>
-    <div class="tracks" data-reveal>
-      <div class="track">
-        <span class="tno">01</span>
-        <span class="tava"><img loading="lazy" decoding="async" src="assets/img/work-1.webp" width="360" height="360" alt="Ellen 艾琳"></span>
-        <span class="tmain"><b>深夜物语</b><em>Ellen 艾琳 · 巴西创作者，以非母语创作中文歌词</em></span>
-        <span class="tmeta">海外报名</span>
-      </div>
-      <div class="track">
-        <span class="tno">02</span>
-        <span class="tava"><img loading="lazy" decoding="async" src="assets/img/work-2.webp" width="360" height="360" alt="彭柏宇"></span>
-        <span class="tmain"><b>不想上班</b><em>彭柏宇 · 原创 Funk 曲风</em></span>
-        <span class="tmeta">线上报名</span>
-      </div>
-      <div class="track">
-        <span class="tno">03</span>
-        <span class="tava"><img loading="lazy" decoding="async" src="assets/img/work-3.webp" width="360" height="360" alt="黄汇麟"></span>
-        <span class="tmain"><b>摩城</b><em>黄汇麟 · 原创 R&amp;B 曲风</em></span>
-        <span class="tmeta">线上报名</span>
-      </div>
-      <div class="track">
-        <span class="tno">04</span>
-        <span class="tava"><img loading="lazy" decoding="async" src="assets/img/work-4.webp" width="360" height="360" alt="张馨雅"></span>
-        <span class="tmain"><b>以歌为笺</b><em>张馨雅 · 北大唱作人</em></span>
-        <span class="tmeta">线上报名</span>
-      </div>
+
+    <div class="track-list">
+      <a class="track-row reveal" href="#apply" data-img="assets/img/work-1.webp">
+        <span class="tr-no">01</span>
+        <span class="tr-main"><b>深夜物语</b><em>Ellen 艾琳 · 巴西创作者，以非母语创作中文歌词</em></span>
+        <span class="tr-meta">海外报名</span>
+      </a>
+      <a class="track-row reveal" style="--d:.05s" href="#apply" data-img="assets/img/work-2.webp">
+        <span class="tr-no">02</span>
+        <span class="tr-main"><b>不想上班</b><em>彭柏宇 · 原创 Funk 曲风</em></span>
+        <span class="tr-meta">线上报名</span>
+      </a>
+      <a class="track-row reveal" style="--d:.1s" href="#apply" data-img="assets/img/work-3.webp">
+        <span class="tr-no">03</span>
+        <span class="tr-main"><b>摩城</b><em>黄汇麟 · 原创 R&amp;B 曲风</em></span>
+        <span class="tr-meta">线上报名</span>
+      </a>
+      <a class="track-row reveal" style="--d:.15s" href="#apply" data-img="assets/img/work-4.webp">
+        <span class="tr-no">04</span>
+        <span class="tr-main"><b>以歌为笺</b><em>张馨雅 · 北大唱作人</em></span>
+        <span class="tr-meta">线上报名</span>
+      </a>
     </div>
-    <p class="hint" style="margin-top:18px">以上为节目官方发布的音乐人展示画面，完整片段见《青春创·歌》官方账号。</p>
+
+    <div class="works reveal">
+      <em>长沙创区总展演作品</em>
+      <span>草本非茶</span><span>山河开卷</span><span>城市浪潮</span><span>嚼火</span>
+    </div>
+    <p class="lead reveal" style="--d:.08s;margin-top:18px;font-size:11.5px">均取材于湖南老字号与非遗采风。音乐人为节目官方发布的展示画面，完整片段见官方账号。</p>
   </div>
 </section>
+<div class="hover-img" id="hoverImg" aria-hidden="true"><img alt=""></div>
 
-<!-- 06 主题曲 -->
-<section id="theme" class="pad bg-forest on-dark">
-  <div class="wrap">
-    <div class="sec-head" data-reveal>
-      <div class="sec-num">06</div>
+<!-- 07 主题曲 -->
+<section class="sec theme" id="theme">
+  <div class="theme-in">
+    <div class="theme-top">
       <div>
-        <span class="kicker">Theme song</span>
-        <h2 class="h2">主题曲面向全球征集</h2>
-        <p class="lead">主题曲面向全球征集。入选作品将用于年度盛典与全球巡演，并通过湖南国际频道向 100 多个国家和地区播出。</p>
+        <span class="sec-tag reveal">07 / THEME SONG</span>
+        <h2 class="reveal" style="--d:.05s">主题曲<br><em>全球征集</em></h2>
       </div>
+      <div class="badge-deadline reveal" style="--d:.1s"><span>截稿</span><b>2026.12.31</b></div>
     </div>
-    <div class="prize" data-reveal>
+
+    <div class="countdown" id="countdown">
+      <div class="cd-cell"><b id="cdD">000</b><span>DAYS</span></div>
+      <div class="cd-cell"><b id="cdH">00</b><span>HOURS</span></div>
+      <div class="cd-cell"><b id="cdM">00</b><span>MINUTES</span></div>
+      <div class="cd-cell"><b id="cdS">00</b><span>SECONDS</span></div>
+    </div>
+
+    <div class="prize-row">
       <div>
         <div class="prize-num"><small>¥</small>100,000</div>
-        <p class="small" style="margin-top:18px;letter-spacing:.1em">入选主题曲 1 首 · 税前 · 含全部知识产权转让费用</p>
-        <div class="flag" style="margin-top:22px">征稿截止 2026 年 12 月 31 日</div>
+        <p class="prize-sub">入选主题曲 1 首 · 税前 · 含全部知识产权转让费用</p>
+        <p class="lead" style="margin-top:18px;font-size:12.5px">入选作品将用于年度盛典与全球巡演，并通过湖南国际频道向 100 多个国家和地区播出。</p>
       </div>
       <div>
-        <ul class="prize-list">
-          <li><b>入围 5 首</b>每首 2 万元（税前），非独占使用权</li>
-          <li><b>评审</b>初审 → 盲审五维 → 终审 8 首 → 粉丝票选，70/30 加权</li>
-          <li><b>红线</b>100% 原创、未发布、严禁 AI 生成、每人最多 3 首</li>
-          <li><b>投稿</b>qccg@ocreator.net，主题写明“主题曲征集投稿”</li>
+        <ul class="theme-list">
+          <li><b>入围 5 首</b><span>每首 2 万元（税前），非独占使用权</span></li>
+          <li><b>评审</b><span>初审 → 盲审五维 → 终审 8 首 → 粉丝票选，70 / 30 加权</span></li>
+          <li><b>红线</b><span>100% 原创、未发布、严禁 AI 生成、每人最多 3 首</span></li>
         </ul>
-        <a class="btn btn-gold btn-arrow" href="signup.html#theme" style="margin-top:26px">看投稿要求</a>
+        <a class="mail" href="mailto:qccg@ocreator.net?subject=%E4%B8%BB%E9%A2%98%E6%9B%B2%E5%BE%81%E9%9B%86%E6%8A%95%E7%A8%BF">qccg@ocreator.net<span>↗</span></a>
       </div>
     </div>
   </div>
 </section>
 
-<!-- CTA -->
-<section class="cta">
-  <img loading="lazy" decoding="async" src="assets/img/changsha-final.webp" width="1244" height="836" alt="长沙创区总展演现场">
-  <div class="wrap">
-    <div class="cta-in">
-      <span class="kicker">Apply</span>
-      <h2 class="h1" style="color:#fff;margin:16px 0 18px">第一季报名通道<br>现已开放</h2>
-      <p class="lead" style="color:rgba(233,242,236,.8)">年满 18 周岁、不满 60 周岁，提交一首本人原创作品即可报名。报名信息须真实，作品须为原创。</p>
-      <div class="hero-actions">
-        <a class="btn btn-gold btn-arrow" href="signup.html">立即报名</a>
-        <a class="btn btn-line" href="rules.html">先读规则</a>
-      </div>
+<!-- 报名 -->
+<section class="apply" id="apply">
+  <img class="apply-bg" src="assets/img/changsha-final.webp" alt="长沙创区总展演现场" loading="lazy">
+  <div class="apply-in">
+    <span class="sec-tag">APPLY / SEASON 2026</span>
+    <h2>第一季报名<br><em>通道已开</em></h2>
+    <p class="lead">年满 18 周岁、不满 60 周岁，提交一首本人原创作品即可报名。报名信息须真实，作品须为原创，不接受 AI 生成作品。</p>
+    <div class="hero-actions">
+      <a class="btn btn-lime" href="signup.html" data-mag><span>立即报名</span><span class="ar">→</span></a>
+      <a class="btn btn-ghost" href="rules.html" data-mag><span>看报名规则</span><span class="ar">↓</span></a>
     </div>
+    <div class="apply-ways">
+      <a href="tel:+8613099458998">陈老师 130 9945 8998</a>
+      <a href="tel:+8617787388800">白老师 177 8738 8800</a>
+      <a href="tel:+8613997209421">马老师 139 9720 9421</a>
+    </div>
+    <p class="apply-note">报名由主办方统一受理。除官方渠道外，以《青春创·歌》名义组织的活动均与主办方无关。</p>
   </div>
 </section>
 
+<!-- 页脚 -->
 <footer class="foot">
-  <div class="wrap">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <img loading="lazy" decoding="async" src="assets/img/logo-white.webp" width="560" height="154" alt="青春创·歌">
-        <p>《青春创·歌》由湖南广播电视台国际频道播出，芒果TV直播专栏、游乐信TV、OtalkTV 同步转播。</p>
-      </div>
-      <div>
-        <h4>节目</h4>
-        <ul>
-          <li><a href="#program">节目介绍</a></li>
-          <li><a href="#zones">城市创区</a></li>
-          <li><a href="#format">赛制流程</a></li>
-          <li><a href="#works">音乐人</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>参与</h4>
-        <ul>
-          <li><a href="signup.html">报名参演</a></li>
-          <li><a href="rules.html">报名参演规则</a></li>
-          <li><a href="signup.html#theme">主题曲征集</a></li>
-          <li><a href="yunnan.html">云南创区</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4>联系</h4>
-        <ul>
-          <li><a href="tel:+8613099458998">陈老师 130 9945 8998</a></li>
-          <li><a href="tel:+8617787388800">白老师 177 8738 8800</a></li>
-          <li><a href="tel:+8613997209421">马老师 139 9720 9421</a></li>
-          <li><a href="sitemap.html">网站地图</a></li>
-        </ul>
-      </div>
+  <div class="foot-in">
+    <div class="foot-brand">
+      <img src="assets/img/logo-white.webp" alt="青春创·歌" loading="lazy">
+      <p>《青春创·歌》由湖南广播电视台国际频道播出，芒果TV直播专栏、游乐信TV、OtalkTV 同步转播。</p>
+      <div class="foot-clock"><span id="clock">--:--:--</span><em>KUNMING / CST</em></div>
     </div>
-    <div class="foot-bottom">
-      <span>主办：湖南青春创文化发展有限公司　联合打造：湖南广播电视台国际频道</span>
-      <span>© <span data-year>2026</span> 湖南青春创文化发展有限公司 · <a href="privacy.html">隐私政策</a> · <a href="terms.html">用户协议</a></span>
+    <div>
+      <h4>节目</h4>
+      <ul>
+        <li><a href="#about">节目介绍</a></li>
+        <li><a href="#zones">城市创区</a></li>
+        <li><a href="#process">赛制流程</a></li>
+        <li><a href="#artists">音乐人</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>参与</h4>
+      <ul>
+        <li><a href="signup.html">报名参演</a></li>
+        <li><a href="rules.html">报名规则</a></li>
+        <li><a href="#theme">主题曲征集</a></li>
+        <li><a href="globe.html">百城唱区</a></li>
+        <li><a href="yunnan.html">云南创区</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>联系</h4>
+      <ul>
+        <li><a href="tel:+8613099458998">陈老师 130 9945 8998</a></li>
+        <li><a href="tel:+8617787388800">白老师 177 8738 8800</a></li>
+        <li><a href="tel:+8613997209421">马老师 139 9720 9421</a></li>
+        <li><a href="mailto:qccg@ocreator.net">qccg@ocreator.net</a></li>
+      </ul>
     </div>
   </div>
+  <div class="foot-bottom">
+    <span>主办：湖南青春创文化发展有限公司　联合打造：湖南广播电视台国际频道</span>
+    <span>© <span id="year">2026</span> 湖南青春创文化发展有限公司 · <a href="privacy.html">隐私政策</a> · <a href="terms.html">用户协议</a></span>
+  </div>
+  <div class="foot-word" aria-hidden="true">青春创·歌</div>
 </footer>
 
-<button class="bgm" data-bgm type="button" aria-label="背景音乐" aria-pressed="false" title="背景音乐">
-  <span class="bgm-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-  <span class="bgm-note" aria-hidden="true">♪</span>
-</button>
-<script src="assets/js/site.js"></script>
-  <script src="assets/js/hero-v2.js"></script>
-<script src="assets/js/globe-core.js"></script>
-  <script src="assets/js/nav-mobile.js" defer></script>
+<button class="sound" id="sound" aria-pressed="false"><i><em></em><em></em><em></em></i><span id="soundTxt">SOUND OFF</span></button>
+
+<script src="assets/js/field.js"></script>
 </body>
 </html>
