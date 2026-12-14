@@ -405,6 +405,8 @@ body::before{opacity:.062}
 @media (max-width:760px){
   /* 创区横滑：卡片从屏幕边缘起滑，露出下一张作为可滑提示 */
   .zones{margin-inline:-32px;padding:2px 32px 22px;gap:14px;scroll-padding-inline:32px}
+  /* 百城名录页的 .zones 直接挂在 body 下，没有容器内边距可抵消负边距，负边距会多出 32px 横向滚动，这里改回常规内缩 */
+  body > .zones{margin-inline:0}
   .zone{flex:0 0 78vw}
   .zone:hover{transform:none;box-shadow:none}
   .zone-body{padding:18px 20px 22px}
