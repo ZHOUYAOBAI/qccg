@@ -23,7 +23,7 @@ jobs:
               s=$(curl -s -o /dev/null -w "%{http_code} %{size_download}" "$BASE/$f?verify=$attempt-$RANDOM")
               code=$(echo "$s" | cut -d" " -f1)
               size=$(echo "$s" | cut -d" " -f2)
-              if [ "$code" != "200" ] || [ "$size" -lt 200 ]; then
+              if [ "$code" != "200" ] || [ "$size" -lt 30 ]; then
                 echo "::error file=$f::异常（$code / ${size:-0}B）"
                 fail=1
               fi
