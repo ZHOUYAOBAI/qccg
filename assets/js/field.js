@@ -348,15 +348,15 @@
       var push = live ? (B.push || 0) : 0;   // 跟鼓点走的包络：跳起有劲，落下干净
       var hit  = live ? (B.hit  || 0) : 0;   // 起音瞬间的 0→1 冲击
       var kick = live ? (B.pulse || 0) : 0;  // 脉冲本体：低频包络 + 起音加成
-      var base = Math.min(W,H) * .19 * (1 + push * .09 + kick * .08);
+      var base = Math.min(W,H) * .162 * (1 + push * .06 + kick * .05);
 
       if(!reduce){
         // 环
         for(var r=0;r<3;r++){
           ctx.beginPath();
           ctx.arc(cx, cy, base + r*base*.42, 0, Math.PI*2);
-          ctx.strokeStyle = "rgba(217,255,61," + (0.075 - r*0.017 + kick*0.22) + ")";
-          ctx.lineWidth = 1 + kick*1.3;
+          ctx.strokeStyle = "rgba(217,255,61," + (0.055 - r*0.012 + kick*0.13) + ")";
+          ctx.lineWidth = 0.8 + kick*0.5;
           ctx.stroke();
         }
         // 声场条
@@ -367,19 +367,20 @@
           var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
           // 有声时：整体随包络撑起 + 频谱逐根起伏 + 起音瞬间一根箭
           var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
-          var len = base * (.10 + wob*.46) * (.55 + wob2*.65) * (1 + push*.45 + spec*.80 + kick*1.20)
-                  + mAct*20 + push*base*.38 + kick*base*.70;
+          var len = base * (.09 + wob*.34) * (.52 + wob2*.55) * (1 + push*.30 + spec*.60 + kick*.70)
+                  + mAct*14 + push*base*.20 + kick*base*.30;
+          if(len > base * 1.7) len = base * 1.7;        // 收着点，别冲出画面
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
           ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
           var g = ctx.createLinearGradient(x0,y0,x1,y1);
-          g.addColorStop(0, "rgba(18,224,140," + (.40 + kick*.42).toFixed(2) + ")");
+          g.addColorStop(0, "rgba(18,224,140," + (.26 + kick*.24).toFixed(2) + ")");
           g.addColorStop(1, wob > .6
-            ? "rgba(240,196,106," + (.13 + spec*.30 + kick*.26).toFixed(2) + ")"
-            : "rgba(217,255,61," + (.09 + hit*.24 + kick*.34).toFixed(2) + ")");
+            ? "rgba(240,196,106," + (.10 + spec*.20 + kick*.16).toFixed(2) + ")"
+            : "rgba(217,255,61," + (.07 + hit*.13 + kick*.20).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 1.0 + kick*1.7 + spec*.45;
+          ctx.lineWidth = 0.6 + kick*0.75 + spec*.26;
           ctx.stroke();
         }
         // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
@@ -388,10 +389,10 @@
         for(var w=waves.length-1;w>=0;w--){
           var age = (now - waves[w]) / 620;
           if(age >= 1 || age < 0){ waves.splice(w,1); continue; }
-          var rr = base * (.92 + age * 2.7);
+          var rr = base * (.94 + age * 2.1);
           ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI*2);
-          ctx.strokeStyle = "rgba(217,255,61," + (.26 * (1-age) * (1-age)).toFixed(3) + ")";
-          ctx.lineWidth = 1.2 + (1-age) * 2.2;
+          ctx.strokeStyle = "rgba(217,255,61," + (.17 * (1-age) * (1-age)).toFixed(3) + ")";
+          ctx.lineWidth = 0.7 + (1-age) * 1.1;
           ctx.stroke();
         }
         // 粒子
