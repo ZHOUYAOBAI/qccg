@@ -776,8 +776,25 @@
       if(fast) fastRamp = .8;
       bgmMark(true);
       bgmBtn.classList.remove("hint");
-      audioTap();                                    // 建分析链路
-      try{ if(actx && actx.state === "suspended") actx.resume(); }catch(e){}
+      bgmArm();                                      // 能解锁才接分析链路，不能就先只管出声
+    }
+    // 接分析链路：上下文可能 suspended（浏览器要求先有手势）。
+    // 不解锁就不接，让 <audio> 直接出声；一旦解锁立刻接上，频谱就活了
+    function bgmArm(){
+      if(analyser) return;
+      try{
+        if(!actx){
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if(!AC) return;
+          actx = new AC();
+        }
+      }catch(e){ return; }
+      if(actx.state === "running"){ audioTap(); return; }
+      var pr = null;
+      try{ pr = actx.resume(); }catch(e){}
+      if(pr && pr.then){
+        pr.then(function(){ if(actx.state === "running") audioTap(); }).catch(function(){});
+      }
     }
     function bgmOff(){
       bgmWant = 0; fastRamp = .4;
@@ -862,9 +879,14 @@
     function audioTap(){
       if(analyser || !bgmEl) return;
       try{
-        var AC = window.AudioContext || window.webkitAudioContext;
-        if(!AC) return;
-        actx = new AC();
+        if(!actx){
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if(!AC) return;
+          actx = new AC();
+        }
+        // 关键：AudioContext 没解锁时一旦把 <audio> 接进图里，声音会被整条静音，
+        // 表现出来就是“打开没声、点一下才有”——所以没 running 之前绝不建 source
+        if(actx.state !== "running") return;
         tapSrc = actx.createMediaElementSource(bgmEl);
         analyser = actx.createAnalyser();
         analyser.fftSize = 1024;                // 512 个频段，低频更细，起音更准
@@ -1102,6 +1124,7 @@
       if(sessionStorage.getItem(BGM_KEY) === "1") return;
       bgmSilentStart();
       bgmOn(true);
+      bgmArm();
     }
     ["pointerdown","pointerup","mousedown","touchstart","touchend","keydown","wheel","scroll"].forEach(function(t){
       window.addEventListener(t, bgmUnlock, {capture:true, passive:true});
@@ -1126,6 +1149,7 @@
     bgmPlay().then(function(ok){
       if(!ok){ bgmMark(false); bgmHint(true); bgmRetry(); return; }
       if(remembered) bgmMark(false); else bgmOn(true);
+      setTimeout(bgmArm, 260);      // 老访客（有媒体互动记录）这时上下文已 running
     });
     bgmMark(false);
   }
