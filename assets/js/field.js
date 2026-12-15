@@ -368,7 +368,7 @@
         }
         // 声场条
         var SV = (live && B.specV) ? B.specV : null, SNV = SV ? SV.length : 0;
-        var N = window.innerWidth < 800 ? 72 : 128;
+        var N = window.innerWidth < 800 ? 48 : 72;
         for(var i=0;i<N;i++){
           var ang = (i/N) * Math.PI*2 + t*.02;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
@@ -379,7 +379,7 @@
           var bi2 = band | 0, fr = band - bi2;
           var sv0 = SV ? (SV[bi2] * (1 - fr) + SV[Math.min(SNV - 1, bi2 + 1)] * fr) : 0;
           var len = base * (.05 + sv0 * .55 + wob * .012) * (1 + kick * .18) + mAct * 6;
-          if(len > base * .62) len = base * .62;        // 收着点，别冲出画面
+          if(len > base * .66) len = base * .66;        // 收着点，别冲出画面
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
@@ -390,7 +390,7 @@
             ? "rgba(240,196,106," + (.07 + sv0*.30 + env*.06 + kick*.10).toFixed(2) + ")"
             : "rgba(217,255,61," + (.06 + hit*.12 + env*.10 + kick*.18).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 0.6 + kick*0.6 + sv0*.9;
+          ctx.lineWidth = 0.8 + kick*0.5 + sv0*1.1;
           ctx.stroke();
         }
         // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
@@ -794,7 +794,7 @@
     var waveBars = null, prevSpec = null, prevLog = null, LOG = null, prevT = 0, glowEl = null, lastGlow = -1;
     // 频谱条：56 根，按对数分频各管一段频率。它直接映射每个频段的瞬时能量，
     // 所以“跟不跟音乐”是一眼能看出来的事 —— 不需要踩点，声音一动它就动
-    var BANDS = [], WAVE_N = window.innerWidth < 800 ? 34 : 72, MAXH = 32, CAPS = [];
+    var BANDS = [], WAVE_N = window.innerWidth < 800 ? 14 : 20, MAXH = 40, CAPS = [];
     function buildWave(){
       var w = document.querySelector(".wave");
       if(!w) return null;
@@ -808,7 +808,7 @@
       var sr = (actx && actx.sampleRate) || 44100;
       var binHz = sr / ((analyser && analyser.fftSize) || 1024);
       var bins = freqData ? freqData.length : 512;
-      var f0 = 45, f1 = 4500, html = "", i;
+      var f0 = 50, f1 = 4000, html = "", i;
       BANDS = []; CAPS = [];
       for(i = 0; i < WAVE_N; i++){
         var a0 = f0 * Math.pow(f1 / f0, i / WAVE_N), b0 = f0 * Math.pow(f1 / f0, (i + 1) / WAVE_N);
@@ -817,8 +817,10 @@
         html += "<i><em></em></i>";
       }
       w.innerHTML = html;
-      w.style.cssText = "height:" + MAXH + "px;gap:3.5px;margin-left:14px;margin-bottom:-6px";
-      return w.querySelectorAll("i");
+      w.style.cssText = "height:" + MAXH + "px;gap:5px;margin-left:16px;margin-bottom:-8px";
+      var els = w.querySelectorAll("i"), bwid = window.innerWidth < 800 ? "4px" : "5px";
+      for(i = 0; i < els.length; i++) els[i].style.width = bwid;
+      return els;
     }
     function audioTap(){
       if(analyser || !bgmEl) return;
@@ -988,9 +990,9 @@
       for(i = 0; i < SPN; i++){
         var rg = BANDS[i] || [1, 2], best = 0, bb;
         for(bb = rg[0]; bb <= rg[1]; bb++) if(freqData[bb] > best) best = freqData[bb];
-        var val = best / 255 * (1 + i / SPN * 1.0);   // 固定高频补偿：静态，不拖反应
+        var val = best / 255 * (1 + i / SPN * .55);   // 固定高频补偿：静态，不拖反应
         if(val > 1) val = 1;
-        sp[i] = Math.pow(val, .78);                  // 伽马压缩：把弱频段抬起来，整排都立得住
+        sp[i] = Math.pow(val, .92);                  // 伽马压缩：把弱频段抬起来，整排都立得住
         if(sp[i] > mx) mx = sp[i];
       }
       var gNow = BEAT.gain || 1;
