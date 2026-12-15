@@ -154,6 +154,8 @@ body.ready .ht-en{animation:chIn 1.2s var(--ease) .8s forwards}
 .wave i:nth-child(9){animation-delay:.5s}.wave i:nth-child(10){animation-delay:.33s}
 .wave i:nth-child(11){animation-delay:.7s}.wave i:nth-child(12){animation-delay:.4s}
 @keyframes wv{from{height:4px;opacity:.5}to{height:20px;opacity:1}}
+/* 有音乐时，竖条交给 JS 按鼓点驱动，CSS 呼吸让位 */
+body.audio-live .wave i{animation:none;opacity:1;transition:none}
 .hero-p{max-width:38em;margin-top:clamp(18px,3vh,32px);font-size:clamp(13px,1.15vw,15.5px);line-height:2;color:rgba(243,243,236,.62)}
 .hero-p em{font-style:normal;color:var(--lime);border-bottom:1px solid rgba(217,255,61,.45)}
 .hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin-top:clamp(24px,4vh,40px)}

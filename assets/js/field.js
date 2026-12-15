@@ -342,7 +342,9 @@
       ctx.clearRect(0,0,W,H);
       var cx = W * (window.innerWidth < 900 ? .5 : .74);
       var cy = H * .52;
-      var base = Math.min(W,H) * .19;
+      var B = window.__BEAT || null;
+      var bass = (B && B.live) ? B.bassS : 0;      // 跟鼓点走的低频包络
+      var base = Math.min(W,H) * .19 * (1 + bass * .055);
 
       if(!reduce){
         // 环
@@ -359,7 +361,10 @@
           var ang = (i/N) * Math.PI*2 + t*.08;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
           var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
-          var len = base * (.12 + wob*.5) * (.6 + wob2*.7) + mAct*22;
+          // 有声时：低频整体撑起 + 频谱逐根起伏；没声时退回原来的呼吸
+          var spec = (B && B.live && B.bands) ? B.bands[2 + ((i / N) * 64 | 0)] / 255 : 0;
+          var pulse = bass * (.55 + spec * .85);
+          var len = base * (.12 + wob*.5) * (.6 + wob2*.7) * (1 + pulse*.75) + mAct*22 + bass*base*.62;
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
@@ -700,10 +705,69 @@
       bgmFadeTo(BGM_VOL, bgmEl.volume > .01 ? BGM_FADE : BGM_WAKE);
       bgmMark(true);
       bgmBtn.classList.remove("hint");
+      audioTap();
     }
     function bgmHint(on){
       bgmBtn.classList.toggle("hint", !!on);
       if(on) setTimeout(function(){ bgmBtn.classList.remove("hint"); }, 9000);
+    }
+    /* ---------- 音频分析：把歌的节拍交给首屏动效 ---------- */
+    var BEAT = window.__BEAT = {bass:0, bassS:0, mid:0, energy:0, bands:null, live:false};
+    var actx = null, analyser = null, freqData = null, tapSrc = null, beatRaf = 0;
+    var waveBars = null;
+    var WAVE_K = [.5,.92,.66,.78,.55,1,.62,.86,.48,.95,.7,.58];   // 每根竖条的分量，避免整齐划一
+    function audioTap(){
+      if(analyser || !bgmEl) return;
+      try{
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if(!AC) return;
+        actx = new AC();
+        tapSrc = actx.createMediaElementSource(bgmEl);
+        analyser = actx.createAnalyser();
+        analyser.fftSize = 512;                 // 256 个频段，低频够细
+        analyser.smoothingTimeConstant = .74;
+        analyser.minDecibels = -92;
+        tapSrc.connect(analyser);
+        analyser.connect(actx.destination);
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        waveBars = document.querySelectorAll(".wave i");
+        if(!beatRaf) beatRaf = requestAnimationFrame(audioTick);
+      }catch(e){ analyser = null; }
+    }
+    function audioTick(){
+      if(!analyser) return;
+      if(actx.state === "suspended") actx.resume();
+      analyser.getByteFrequencyData(freqData);
+      var n = freqData.length, i;
+      var bass = 0; for(i = 1; i <= 9; i++) bass += freqData[i]; bass /= 9 * 255;
+      var mid = 0;  for(i = 10; i <= 44; i++) mid += freqData[i]; mid /= 35 * 255;
+      var en = 0;   for(i = 1; i < n; i++) en += freqData[i]; en /= (n - 1) * 255;
+      BEAT.bass = bass; BEAT.mid = mid; BEAT.energy = en; BEAT.bands = freqData;
+      BEAT.live = !bgmEl.paused && !bgmEl.muted && bgmEl.volume > .01;
+      // 自适应：用“当前低频 − 慢速均值”取鼓点冲击，避免整首歌低频一直顶满显得没起伏
+      BEAT.avg = (BEAT.avg || 0) + (bass - (BEAT.avg || 0)) * .012;
+      var punch = Math.max(0, Math.min(1, (bass - BEAT.avg) / .15));
+      var drive = Math.max(bass * .42, punch);
+      // 快攻慢放：鼓点落下是“跳”，松开是“落”，看起来才像跟着鼓走
+      var tgt = BEAT.live ? drive : 0;
+      BEAT.bassS += (tgt - BEAT.bassS) * (tgt > BEAT.bassS ? .66 : .1);
+      // 竖条：随低频起伏，每根不同分量
+      if(waveBars && waveBars.length){
+        if(BEAT.live){
+          if(!document.body.classList.contains("audio-live")) document.body.classList.add("audio-live");
+          for(i = 0; i < waveBars.length; i++){
+            var k = WAVE_K[i % WAVE_K.length];
+            var v = (BEAT.bassS * .95 + mid * .3) * k;
+            var h = 4 + v * 27 + Math.sin(performance.now()/220 + i * 1.7) * 1.2;
+            waveBars[i].style.height = Math.min(22, h).toFixed(1) + "px";
+          }
+        }else if(document.body.classList.contains("audio-live")){
+          // 音乐停下：交还给 CSS 呼吸
+          document.body.classList.remove("audio-live");
+          for(i = 0; i < waveBars.length; i++) waveBars[i].style.height = "";
+        }
+      }
+      beatRaf = requestAnimationFrame(audioTick);
     }
 
     bgmEl.addEventListener("playing", function(){ bgmMark(!bgmEl.muted); });
