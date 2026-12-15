@@ -348,41 +348,45 @@
       var push = live ? (B.push || 0) : 0;   // 跟鼓点走的包络：跳起有劲，落下干净
       var hit  = live ? (B.hit  || 0) : 0;   // 起音瞬间的 0→1 冲击
       var kick = live ? (B.pulse || 0) : 0;  // 脉冲本体：低频包络 + 起音加成
-      var base = Math.min(W,H) * .162 * (1 + push * .06 + kick * .05);
+      var env  = live ? (B.env  || 0) : 0;   // 能量包络：整首歌的起伏挂在它身上
+      var base = Math.min(W,H) * .162 * (1 + env * .085 + kick * .03);
 
       if(!reduce){
+        // 呼吸光晕：跟着能量连续收放，不是一拍一炸
+        var hg = ctx.createRadialGradient(cx, cy, base * .1, cx, cy, base * 2.15);
+        hg.addColorStop(0, "rgba(18,224,140," + (.025 + env * .045).toFixed(3) + ")");
+        hg.addColorStop(1, "rgba(18,224,140,0)");
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.arc(cx, cy, base * 1.95, 0, Math.PI*2); ctx.fill();
         // 环
         for(var r=0;r<3;r++){
           ctx.beginPath();
           ctx.arc(cx, cy, base + r*base*.42, 0, Math.PI*2);
-          ctx.strokeStyle = "rgba(217,255,61," + (0.055 - r*0.012 + kick*0.13) + ")";
-          ctx.lineWidth = 0.8 + kick*0.5;
+          ctx.strokeStyle = "rgba(217,255,61," + (0.05 - r*0.011 + env*0.075 + kick*0.10).toFixed(3) + ")";
+          ctx.lineWidth = 0.8 + env*0.5 + kick*0.5;
           ctx.stroke();
         }
         // 声场条
         var N = window.innerWidth < 800 ? 64 : 120;
         for(var i=0;i<N;i++){
-          var ang = (i/N) * Math.PI*2 + t*.04;
+          var ang = (i/N) * Math.PI*2 + t*.02;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
-          var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
-          // 有声时：整体随包络撑起 + 频谱逐根起伏 + 起音瞬间一根箭
+          // 有声时：长度主要跟能量包络走（连续起伏），频谱逐根添细节，起音再补一记尖
           var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
-          // 闲时的自转起伏压到很小，主要动幅留给音乐 —— 否则那点慢悠悠的漂移
-          // 会被当成“它在自己晃”，跟拍点没关系
-          var len = base * (.11 + wob*.13) * (.68 + wob2*.26) * (1 + push*.25 + spec*.55 + kick*1.75)
-                  + mAct*10;
-          if(len > base * 1.9) len = base * 1.9;        // 收着点，别冲出画面
+          var len = base * (.10 + env*.62 + spec*.30 + wob*.02) * (1 + kick*.50)
+                  + mAct*9;
+          if(len > base * 1.35) len = base * 1.35;      // 收着点，别冲出画面
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
           ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
           var g = ctx.createLinearGradient(x0,y0,x1,y1);
-          g.addColorStop(0, "rgba(18,224,140," + (.26 + kick*.24).toFixed(2) + ")");
+          g.addColorStop(0, "rgba(18,224,140," + (.22 + env*.20 + kick*.22).toFixed(2) + ")");
           g.addColorStop(1, wob > .6
-            ? "rgba(240,196,106," + (.10 + spec*.20 + kick*.16).toFixed(2) + ")"
-            : "rgba(217,255,61," + (.07 + hit*.13 + kick*.20).toFixed(2) + ")");
+            ? "rgba(240,196,106," + (.08 + spec*.20 + env*.10 + kick*.14).toFixed(2) + ")"
+            : "rgba(217,255,61," + (.06 + hit*.12 + env*.10 + kick*.18).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 0.6 + kick*0.75 + spec*.26;
+          ctx.lineWidth = 0.6 + kick*0.7 + spec*.24;
           ctx.stroke();
         }
         // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
@@ -774,14 +778,27 @@
     }
     var actx = null, analyser = null, freqData = null, tapSrc = null, beatRaf = 0;
     var waveBars = null, prevSpec = null, prevLog = null, LOG = null, prevT = 0, glowEl = null, lastGlow = -1;
-    var BAR_IDX = [];   // 12 根竖条各管一段频率
-    (function(){
-      for(var i = 0; i < 12; i++){
-        BAR_IDX.push(Math.round(2 + Math.pow(i / 11, 1.55) * 94));
+    // 频谱条：56 根，按对数分频各管一段频率。它直接映射每个频段的瞬时能量，
+    // 所以“跟不跟音乐”是一眼能看出来的事 —— 不需要踩点，声音一动它就动
+    var BANDS = [], barAvg = [], WAVE_N = window.innerWidth < 800 ? 30 : 56;
+    function buildWave(){
+      var w = document.querySelector(".wave");
+      if(!w) return null;
+      var sr = (actx && actx.sampleRate) || 44100;
+      var binHz = sr / 2 / ((analyser && analyser.fftSize) || 1024);
+      var bins = freqData ? freqData.length : 512;
+      var f0 = 62, f1 = 5200, html = "", i;
+      BANDS = []; barAvg = [];
+      for(i = 0; i < WAVE_N; i++){
+        var a0 = f0 * Math.pow(f1 / f0, i / WAVE_N), b0 = f0 * Math.pow(f1 / f0, (i + 1) / WAVE_N);
+        var ia = Math.max(1, Math.floor(a0 / binHz)), ib = Math.min(bins - 2, Math.max(ia, Math.floor(b0 / binHz)));
+        BANDS.push([ia, ib]); barAvg.push(0);
+        html += "<i></i>";
       }
-    })();
-    var barAvg = [];    // 每根竖条的慢速均值，用来自适应增益
-    for(var bi = 0; bi < 12; bi++) barAvg.push(0);
+      w.innerHTML = html;
+      w.style.cssText = "height:26px;gap:3px;margin-left:10px";
+      return w.querySelectorAll("i");
+    }
     function audioTap(){
       if(analyser || !bgmEl) return;
       try{
@@ -796,7 +813,7 @@
         tapSrc.connect(analyser);
         analyser.connect(actx.destination);
         freqData = new Uint8Array(analyser.frequencyBinCount);
-        waveBars = document.querySelectorAll(".wave i");
+        waveBars = buildWave();
         if(!beatRaf) beatRaf = requestAnimationFrame(audioTick);
       }catch(e){ analyser = null; }
     }
@@ -818,6 +835,19 @@
       BEAT.energy = en; BEAT.bands = freqData;
       BEAT.live = !bgmEl.paused && bgmEl.readyState > 2;      // 只要在走带就有数据，静音也照样能踩拍
       BEAT.audible = !bgmEl.paused && !bgmEl.muted && bgmEl.volume > .04;
+
+      // 全带能量，先减掉 1.4 秒基线再按标准差压到 0~1。
+      // 这首曲子的母带很平（响度基本恒定），直接拿绝对能量会一直卡在中间不动；
+      // 取“比刚才响多少”才看得到起伏，也才不受系统音量影响
+      var hi = BEAT.hiE || en, lo = BEAT.loE || en;
+      hi = en > hi ? en : hi + (en - hi) * (1 - Math.pow(.5, dt / 4.0));
+      lo = en < lo ? en : lo + (en - lo) * (1 - Math.pow(.5, dt / 3.0));
+      BEAT.hiE = hi; BEAT.loE = lo;
+      var enN = clamp((en - lo) / Math.max(.012, hi - lo), 0, 1);
+      BEAT.enN = enN; BEAT.esd = hi - lo;
+      var eTgt = BEAT.live ? enN : 0;
+      var eCur = BEAT.env || 0;
+      BEAT.env = eCur + (eTgt - eCur) * (1 - Math.pow(.5, dt / (eTgt > eCur ? .05 : .26)));
 
       // 慢速均值（半衰约 1.2 秒），用来判断“这一下比平时狠多少”
       var kSlow = 1 - Math.pow(.5, dt / 1.2);
@@ -920,26 +950,29 @@
       // 首屏光晕随拍呼吸（直接写内联，别为一行样式多传一个文件）
       if(!glowEl) glowEl = document.querySelector(".hero-glow");
       if(glowEl){
-        var op = .84 + BEAT.push * .28 + BEAT.pulse * .46;
+        var op = .76 + BEAT.env * .34 + BEAT.pulse * .26;
         if(Math.abs(op - lastGlow) > .012){ lastGlow = op; glowEl.style.opacity = op.toFixed(3); }
       }
 
-      // 12 根竖条：各管一段频率，各自归一化，起音即到顶
+      // 频谱条：每根直接取自己那一段的最高能量，除以自身慢速均值做自适应增益，
+      // 再叠一点绝对电平。声音一进门就动，不需要等起音判定
       if(waveBars && waveBars.length){
         if(BEAT.live){
           if(!document.body.classList.contains("audio-live")) document.body.classList.add("audio-live");
           for(i = 0; i < waveBars.length; i++){
-            var idx = BAR_IDX[i % BAR_IDX.length];
-            var v = freqData[idx] / 255;
-            barAvg[i] = (barAvg[i] || 0) + (v - (barAvg[i] || 0)) * (1 - Math.pow(.5, dt / 1.6));
-            var rel = v / Math.max(.055, barAvg[i] * 1.08 + .02);
-            var norm = (rel - .7) * 1.5 + v * .55;
-            norm = norm > 1 ? 1 : (norm < 0 ? 0 : norm);
-            var cur = parseFloat(waveBars[i].dataset.h || 4);
-            // 整排被同一拍一起抬起来，但每根保留自己的高低差，不会糊成一块板
-            var next = Math.max(norm * 24 * (.5 + BEAT.pulse * .95), cur * Math.pow(.5, dt / 0.14));
+            var rg = BANDS[i] || [1, 2], v = 0, bb;
+            for(bb = rg[0]; bb <= rg[1]; bb++) if(freqData[bb] > v) v = freqData[bb];
+            v /= 255;
+            v = Math.min(1, v * (1 + i / waveBars.length * .9));   // 高频本来弱，抬一点让整排都立得住
+            barAvg[i] = (barAvg[i] || 0) + (v - (barAvg[i] || 0)) * (1 - Math.pow(.5, dt / 1.1));
+            var rel = v / Math.max(.05, barAvg[i] * 1.06 + .03);
+            var norm = clamp((rel - .52) * .92, 0, 1);
+            norm = Math.pow(norm, .78) * .74 + v * .55;      // 相对起伏为主，绝对电平提个底
+            norm = norm > 1 ? 1 : norm;
+            var cur = parseFloat(waveBars[i].dataset.h || 3);
+            var next = Math.max(3 + norm * 23, cur * Math.pow(.5, dt / 0.10));
             waveBars[i].dataset.h = next.toFixed(1);
-            waveBars[i].style.height = Math.min(24, Math.max(3, next)).toFixed(1) + "px";
+            waveBars[i].style.height = Math.min(26, Math.max(3, next)).toFixed(1) + "px";
           }
         }else if(document.body.classList.contains("audio-live")){
           // 音乐停下：交还给 CSS 呼吸
