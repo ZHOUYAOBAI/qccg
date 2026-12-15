@@ -315,6 +315,7 @@
     var ctx = cv.getContext("2d");
     var W = 0, H = 0, DPR = Math.min(window.devicePixelRatio || 1, 2);
     var parts = [], mouse = {x:.7, y:.5}, mAct = 0;
+    var waves = [], lastSig = 0;   // 起音冲击波
     function size(){
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W * DPR; cv.height = H * DPR;
@@ -343,8 +344,10 @@
       var cx = W * (window.innerWidth < 900 ? .5 : .74);
       var cy = H * .52;
       var B = window.__BEAT || null;
-      var bass = (B && B.live) ? B.bassS : 0;      // 跟鼓点走的低频包络
-      var base = Math.min(W,H) * .19 * (1 + bass * .055);
+      var live = !!(B && B.live);
+      var push = live ? (B.push || 0) : 0;   // 跟鼓点走的包络：跳起有劲，落下干净
+      var hit  = live ? (B.hit  || 0) : 0;   // 起音瞬间的 0→1 冲击
+      var base = Math.min(W,H) * .19 * (1 + push * .11);
 
       if(!reduce){
         // 环
@@ -361,19 +364,33 @@
           var ang = (i/N) * Math.PI*2 + t*.08;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
           var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
-          // 有声时：低频整体撑起 + 频谱逐根起伏；没声时退回原来的呼吸
-          var spec = (B && B.live && B.bands) ? B.bands[2 + ((i / N) * 64 | 0)] / 255 : 0;
-          var pulse = bass * (.55 + spec * .85);
-          var len = base * (.12 + wob*.5) * (.6 + wob2*.7) * (1 + pulse*.75) + mAct*22 + bass*base*.62;
+          // 有声时：整体随包络撑起 + 频谱逐根起伏 + 起音瞬间一根箭
+          var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
+          var len = base * (.12 + wob*.5) * (.6 + wob2*.7) * (1 + push*.5 + spec*.95 + hit*.6)
+                  + mAct*22 + push*base*.5 + hit*base*.35;
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
           ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
           var g = ctx.createLinearGradient(x0,y0,x1,y1);
-          g.addColorStop(0, "rgba(18,224,140,.5)");
-          g.addColorStop(1, wob > .6 ? "rgba(240,196,106,.16)" : "rgba(217,255,61,.10)");
+          g.addColorStop(0, "rgba(18,224,140," + (.5 + hit*.3).toFixed(2) + ")");
+          g.addColorStop(1, wob > .6
+            ? "rgba(240,196,106," + (.16 + spec*.34).toFixed(2) + ")"
+            : "rgba(217,255,61," + (.10 + hit*.32).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 1.1;
+          ctx.lineWidth = 1.1 + hit*1.0 + spec*.5;
+          ctx.stroke();
+        }
+        // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
+        var sig = live ? (B.kickSig || 0) : 0;
+        if(sig !== lastSig){ lastSig = sig; if(live && waves.length < 3) waves.push(now); }
+        for(var w=waves.length-1;w>=0;w--){
+          var age = (now - waves[w]) / 780;
+          if(age >= 1 || age < 0){ waves.splice(w,1); continue; }
+          var rr = base * (.9 + age * 2.4);
+          ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI*2);
+          ctx.strokeStyle = "rgba(217,255,61," + (.20 * (1-age)).toFixed(3) + ")";
+          ctx.lineWidth = 1 + (1-age) * 1.6;
           ctx.stroke();
         }
         // 粒子
@@ -711,11 +728,19 @@
       bgmBtn.classList.toggle("hint", !!on);
       if(on) setTimeout(function(){ bgmBtn.classList.remove("hint"); }, 9000);
     }
-    /* ---------- 音频分析：把歌的节拍交给首屏动效 ---------- */
-    var BEAT = window.__BEAT = {bass:0, bassS:0, mid:0, energy:0, bands:null, live:false};
+    /* ---------- 音频分析：起音检测 + 分频段竖条，让动效踩在鼓点上 ---------- */
+    var BEAT = window.__BEAT = {bass:0, low:0, mid:0, high:0, bassS:0, energy:0, push:0, hit:0,
+                                bands:null, live:false, kickSig:0, flux:0, avgFlux:0, avg:0};
     var actx = null, analyser = null, freqData = null, tapSrc = null, beatRaf = 0;
-    var waveBars = null;
-    var WAVE_K = [.5,.92,.66,.78,.55,1,.62,.86,.48,.95,.7,.58];   // 每根竖条的分量，避免整齐划一
+    var waveBars = null, prevSpec = null, prevT = 0, glowEl = null, lastGlow = -1;
+    var BAR_IDX = [];   // 12 根竖条各管一段频率
+    (function(){
+      for(var i = 0; i < 12; i++){
+        BAR_IDX.push(Math.round(2 + Math.pow(i / 11, 1.55) * 94));
+      }
+    })();
+    var barAvg = [];    // 每根竖条的慢速均值，用来自适应增益
+    for(var bi = 0; bi < 12; bi++) barAvg.push(0);
     function audioTap(){
       if(analyser || !bgmEl) return;
       try{
@@ -724,9 +749,9 @@
         actx = new AC();
         tapSrc = actx.createMediaElementSource(bgmEl);
         analyser = actx.createAnalyser();
-        analyser.fftSize = 512;                 // 256 个频段，低频够细
-        analyser.smoothingTimeConstant = .74;
-        analyser.minDecibels = -92;
+        analyser.fftSize = 1024;                // 512 个频段，低频更细，起音更准
+        analyser.smoothingTimeConstant = .6;
+        analyser.minDecibels = -94;
         tapSrc.connect(analyser);
         analyser.connect(actx.destination);
         freqData = new Uint8Array(analyser.frequencyBinCount);
@@ -738,33 +763,89 @@
       if(!analyser) return;
       if(actx.state === "suspended") actx.resume();
       analyser.getByteFrequencyData(freqData);
-      var n = freqData.length, i;
-      var bass = 0; for(i = 1; i <= 9; i++) bass += freqData[i]; bass /= 9 * 255;
-      var mid = 0;  for(i = 10; i <= 44; i++) mid += freqData[i]; mid /= 35 * 255;
-      var en = 0;   for(i = 1; i < n; i++) en += freqData[i]; en /= (n - 1) * 255;
-      BEAT.bass = bass; BEAT.mid = mid; BEAT.energy = en; BEAT.bands = freqData;
+      var n = freqData.length, i, now = performance.now();
+      var dt = prevT ? Math.min(.06, (now - prevT) / 1000) : .016;
+      prevT = now;
+
+      var bass = 0; for(i = 1;  i <= 9;  i++) bass += freqData[i]; bass /= 9 * 255;
+      var low  = 0; for(i = 1;  i <= 18; i++) low  += freqData[i]; low  /= 18 * 255;
+      var mid  = 0; for(i = 10; i <= 44; i++) mid  += freqData[i]; mid  /= 35 * 255;
+      var high = 0; for(i = 60; i <= 120; i++) high += freqData[i]; high /= 61 * 255;
+      var en   = 0; for(i = 1;  i <  n;   i++) en   += freqData[i]; en   /= (n - 1) * 255;
+
+      BEAT.bass = bass; BEAT.low = low; BEAT.mid = mid; BEAT.high = high;
+      BEAT.energy = en; BEAT.bands = freqData;
       BEAT.live = !bgmEl.paused && !bgmEl.muted && bgmEl.volume > .01;
-      // 自适应：用“当前低频 − 慢速均值”取鼓点冲击，避免整首歌低频一直顶满显得没起伏
-      BEAT.avg = (BEAT.avg || 0) + (bass - (BEAT.avg || 0)) * .012;
-      var punch = Math.max(0, Math.min(1, (bass - BEAT.avg) / .15));
-      var drive = Math.max(bass * .42, punch);
-      // 快攻慢放：鼓点落下是“跳”，松开是“落”，看起来才像跟着鼓走
-      var tgt = BEAT.live ? drive : 0;
-      BEAT.bassS += (tgt - BEAT.bassS) * (tgt > BEAT.bassS ? .66 : .1);
-      // 竖条：随低频起伏，每根不同分量
+
+      // 慢速均值（半衰约 1.2 秒），用来判断“这一下比平时狠多少”
+      var kSlow = 1 - Math.pow(.5, dt / 1.2);
+      BEAT.avg = (BEAT.avg || 0) + (bass - (BEAT.avg || 0)) * kSlow;
+
+      // 起音检测：低频正向通量（spectral flux）。只看“涨”，不看“落”，才不会把尾音当鼓点
+      var flux = 0;
+      for(i = 1; i <= 18; i++){
+        var d = freqData[i] - (prevSpec ? prevSpec[i] : 0);
+        if(d > 0) flux += d;
+      }
+      flux /= 18 * 255;
+      flux *= 0.0167 / Math.max(.008, dt);      // 归一化到 60fps，换设备也不飘
+      if(!prevSpec) prevSpec = new Uint8Array(n);
+      for(i = 1; i <= 18; i++) prevSpec[i] = freqData[i];
+      BEAT.avgFlux = (BEAT.avgFlux || 0) + (flux - (BEAT.avgFlux || 0)) * kSlow;
+      BEAT.flux = flux;
+
+      var thr = Math.max(.010, (BEAT.avgFlux || 0) * 1.15);
+      var rising = flux > (BEAT._lastFlux || 0);
+      BEAT._lastFlux = flux;
+      BEAT._cool = Math.max(0, (BEAT._cool || 0) - dt);
+      var onset = flux > thr && rising && bass > .15 && BEAT.live && BEAT._cool <= 0;
+
+      // 包络：起音 1 帧到顶，约 120ms 落光；push 再慢一点，形成“跳—落”的层次
+      BEAT.hit  = (BEAT.hit  || 0) * Math.pow(.5, dt / 0.12);
+      BEAT.push = (BEAT.push || 0) * Math.pow(.5, dt / 0.30);
+      if(onset){
+        BEAT.hit = 1;
+        BEAT.kickSig = (BEAT.kickSig || 0) + 1;
+        BEAT.avgFlux = Math.max(flux * .8, BEAT.avgFlux || 0);   // 一拍之后抬基线，压掉余振重复计数
+        BEAT._cool = .13;                                        // 130ms 冷却，进来一串鼓点也不会连成糊
+      }
+      var punch = (bass / Math.max(.09, (BEAT.avg || 0) * 1.12) - .82) * 2.0;
+      punch = punch > 1 ? 1 : (punch < 0 ? 0 : punch);
+      if(BEAT.live) BEAT.push = Math.max(BEAT.push, punch * .9 + bass * .16, BEAT.hit);
+
+      // bassS 保留给别处用：快攻慢放
+      var tgt = BEAT.live ? Math.max(BEAT.push, bass * .5) : 0;
+      BEAT.bassS += (tgt - BEAT.bassS) * (1 - Math.pow(.5, dt / (tgt > BEAT.bassS ? .05 : .18)));
+
+      // 首屏光晕随拍呼吸（直接写内联，别为一行样式多传一个文件）
+      if(!glowEl) glowEl = document.querySelector(".hero-glow");
+      if(glowEl){
+        var op = .88 + BEAT.push * .45;
+        if(Math.abs(op - lastGlow) > .012){ lastGlow = op; glowEl.style.opacity = op.toFixed(3); }
+      }
+
+      // 12 根竖条：各管一段频率，各自归一化，起音即到顶
       if(waveBars && waveBars.length){
         if(BEAT.live){
           if(!document.body.classList.contains("audio-live")) document.body.classList.add("audio-live");
           for(i = 0; i < waveBars.length; i++){
-            var k = WAVE_K[i % WAVE_K.length];
-            var v = (BEAT.bassS * .95 + mid * .3) * k;
-            var h = 4 + v * 27 + Math.sin(performance.now()/220 + i * 1.7) * 1.2;
-            waveBars[i].style.height = Math.min(22, h).toFixed(1) + "px";
+            var idx = BAR_IDX[i % BAR_IDX.length];
+            var v = freqData[idx] / 255;
+            barAvg[i] = (barAvg[i] || 0) + (v - (barAvg[i] || 0)) * (1 - Math.pow(.5, dt / 1.6));
+            var rel = v / Math.max(.055, barAvg[i] * 1.08 + .02);
+            var norm = (rel - .7) * 1.5 + v * .55;
+            norm = norm > 1 ? 1 : (norm < 0 ? 0 : norm);
+            var cur = parseFloat(waveBars[i].dataset.h || 4);
+            var next = Math.max(norm * 22, cur * Math.pow(.5, dt / 0.17));
+            if(BEAT.hit > .5) next = Math.max(next, norm * 22, BEAT.hit * 4 + norm * 14);
+            waveBars[i].dataset.h = next.toFixed(1);
+            waveBars[i].style.height = Math.min(22, Math.max(4, next)).toFixed(1) + "px";
           }
         }else if(document.body.classList.contains("audio-live")){
           // 音乐停下：交还给 CSS 呼吸
           document.body.classList.remove("audio-live");
-          for(i = 0; i < waveBars.length; i++) waveBars[i].style.height = "";
+          for(i = 0; i < waveBars.length; i++){ waveBars[i].style.height = ""; waveBars[i].dataset.h = ""; }
+          lastGlow = -1; if(glowEl) glowEl.style.opacity = "";
         }
       }
       beatRaf = requestAnimationFrame(audioTick);
