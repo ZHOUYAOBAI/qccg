@@ -717,12 +717,18 @@
     var tailMul  = 1;      // 曲尾渐弱系数
     var fastRamp = 0;      // >0：用快速收敛（首次手势、点按钮，200ms 内有声）
     var bgmUnlocked = false, bgmGestureAt = -1e9, bgmTries = 0, bgmLoopAt = 0;
+    var FADE = 1.6, fadeT = 0, fadeDur = 1.6, lastWant = 0;   // 渐入时长
+    var bgmMode = "idle";                         // idle / armed(静音走带) / live(出声)
+    var bgmUserOff = false, bgmTryN = 0, bgmHinted = false;
 
+    if(window.__bgmEarlyTakeover) window.__bgmEarlyTakeover();   // 接管 head 里那个早期元素
     bgmEl.loop = false;          // 循环自己接管，要留出渐弱的时间
     bgmEl.preload = "auto";
-    bgmEl.volume = 0;
-    bgmEl.muted = false;         // 永不静音：静音会让频谱整片归零，动效就死了
-    try{ bgmEl.load(); }catch(e){}
+    if(bgmEl.paused){            // 还没起跑（或 head 里那次被挡了）才重置，别把已经在跑的打断
+      bgmEl.volume = 0;
+      bgmEl.muted = false;
+      try{ bgmEl.load(); }catch(e){}
+    }
 
     function bgmMark(on){
       bgmBtn.classList.toggle("on", on);
@@ -735,7 +741,8 @@
     }
     function bgmSilentStart(){
       if(!bgmEl.paused) return;
-      bgmEl.muted = false;       // 靠音量 0 换来"不用手势也能起播"
+      bgmEl.muted = false;
+      bgmEl.volume = 0;
       bgmPlay();
     }
 
@@ -754,29 +761,78 @@
         if(rem < .05 && now - bgmLoopAt > 600){
           bgmLoopAt = now;
           try{ bgmEl.currentTime = 0; }catch(e){}
-          tailMul = 1; bgmCur = 0;
+          tailMul = 1; bgmCur = 0; fadeT = 0;
           bgmPlay();
         }
       }else{
         tailMul = 1;
       }
+      // 渐入：从静音匀到目标音量（开站 1.6s / 点按钮 .45s），出声是"渐入"不是"蹦出来"
+      if(bgmWant > .04 && lastWant <= .04) fadeT = 0;
+      lastWant = bgmWant;
+      if(bgmWant > .04) fadeT = Math.min(fadeDur, fadeT + dt);
+      var fx = fadeT / fadeDur;
+      fx = fx >= 1 ? 1 : fx * fx * (3 - 2 * fx);
       fastRamp = Math.max(0, fastRamp - dt);
-      var tau = fastRamp > 0 ? .05 : .16;
-      bgmCur += (bgmWant * tailMul - bgmCur) * (1 - Math.pow(.5, dt / tau));
+      var tau = fastRamp > 0 ? .05 : .1;
+      bgmCur += (bgmWant * tailMul * fx - bgmCur) * (1 - Math.pow(.5, dt / tau));
       var v = bgmCur < .003 ? 0 : bgmCur;
       if(Math.abs(bgmEl.volume - v) > .004) bgmEl.volume = v;
     }
     // 用定时器而不是 rAF：切到别的标签页时 rAF 会被冻结，音乐会卡在渐弱里不放
     setInterval(bgmTick, 60);
 
+    // 出声：走带已在跑，把音量放开，1.6s 渐入
     function bgmOn(fast){
+      if(bgmUserOff) return;
       bgmUnlocked = true;
       bgmWant = BGM_VOL;
-      bgmSilentStart();                              // 确保走带在跑，别等点了才开始解码
+      fadeDur = fast ? .45 : FADE;                  // 开站慢进、点了快进
       if(fast) fastRamp = .8;
       bgmMark(true);
       bgmBtn.classList.remove("hint");
       bgmArm();                                      // 能解锁才接分析链路，不能就先只管出声
+      if(bgmEl.paused) bgmPlay();
+    }
+    /* 起播三级台阶，避免"打开没声、等半天才吞吞吐吐出一句"：
+       ① 静音起播（浏览器默认一定放行）→ 立刻试着解除静音，放开就 1.6s 渐入，
+          也就是"一打开直接渐入到音乐"；
+       ② 解除静音被策略挡回 → 静音走带（时间照走、缓冲照做），等第一次手势瞬间接上；
+       ③ 连静音都不放行 → 每 320ms 重试，放行即起。 */
+    function bgmBoot(){
+      if(bgmUserOff || bgmMode === "live") return;
+      if(!bgmEl.paused){ bgmEscalate(); return; }
+      bgmEl.muted = true;
+      bgmEl.volume = 0;
+      bgmPlay().then(function(ok){
+        if(ok) bgmEscalate(false); else bgmTryAgain();
+      });
+    }
+    // 退守：静音走带（时间照走、缓冲照做），等下一次手势
+    function bgmHold(){
+      bgmMode = "armed";
+      bgmWant = 0; bgmCur = 0; fadeT = 0; lastWant = 0;
+      bgmEl.muted = true; bgmEl.volume = 0;
+      bgmMark(false);
+      if(!bgmHinted){ bgmHinted = true; bgmHint(true); }
+      bgmPlay();
+    }
+    function bgmEscalate(fast){
+      if(bgmUserOff || bgmMode === "live") return;
+      bgmEl.muted = false;
+      bgmMode = "live";
+      bgmOn(!!fast);                                 // 乐观放开，立刻开始渐入
+      bgmPlay().then(function(){
+        setTimeout(function(){
+          if(!bgmEl.paused) return;                  // 正常出声
+          bgmHold();                                 // 被策略掐了，退回静音等手势
+        }, 220);
+      });
+    }
+    function bgmTryAgain(){
+      if(bgmUserOff || bgmMode === "live") return;
+      if(bgmTryN++ > 16){ bgmMark(false); if(!bgmHinted){ bgmHinted = true; bgmHint(true); } return; }
+      setTimeout(bgmBoot, 320);
     }
     // 接分析链路：上下文可能 suspended（浏览器要求先有手势）。
     // 不解锁就不接，让 <audio> 直接出声；一旦解锁立刻接上，频谱就活了
@@ -1106,25 +1162,30 @@
       bgmPlay();
     });
     bgmEl.addEventListener("playing", function(){ bgmMark(bgmWant > .04); });
-    bgmEl.addEventListener("pause", function(){ bgmMark(false); });
+    bgmEl.addEventListener("pause", function(){
+      bgmMark(false);
+      // 被浏览器策略掐掉（不是用户关的、也不是曲尾回卷）→ 回到静音走带，等下一次手势
+      if(!bgmUserOff && bgmMode === "live" && bgmWant > .04){
+        setTimeout(function(){ if(bgmMode === "live" && bgmEl.paused) bgmHold(); }, 200);
+      }
+    });
 
-    // 缓冲/断网时静默补播，不让动效跟着停
+    // 缓冲/断网时静默补播，不让走带停
     function bgmRetry(){
       if(bgmTries++ > 40) return;
       setTimeout(function(){
-        if(bgmEl.paused){ bgmSilentStart(); bgmRetry(); }
+        if(bgmEl.paused){ if(bgmMode === "live") bgmPlay(); else bgmBoot(); bgmRetry(); }
       }, 500);
     }
 
-    // 首次交互：立刻有声（浏览器要求至少一次用户激活）
+    // 首次交互：有手势就立刻放开声音（浏览器只在手势里放行有声播放）
     function bgmUnlock(e){
       if(e && bgmBtn.contains(e.target)) return;   // 点的是音量按钮，交给它自己处理
       bgmGestureAt = performance.now();
-      if(bgmWant > .04) return;
-      if(sessionStorage.getItem(BGM_KEY) === "1") return;
-      bgmSilentStart();
-      bgmOn(true);
       bgmArm();
+      if(bgmUserOff) return;
+      if(bgmMode === "live"){ if(bgmEl.paused) bgmEscalate(true); return; }
+      bgmEscalate(true);
     }
     ["pointerdown","pointerup","mousedown","touchstart","touchend","keydown","wheel","scroll"].forEach(function(t){
       window.addEventListener(t, bgmUnlock, {capture:true, passive:true});
@@ -1135,23 +1196,42 @@
 
     bgmBtn.addEventListener("click", function(){
       if(bgmWant > .04){
+        bgmUserOff = true;
         sessionStorage.setItem(BGM_KEY, "1");
+        bgmMode = "idle";
         bgmOff();
       }else{
+        bgmUserOff = false;
         sessionStorage.removeItem(BGM_KEY);
-        bgmSilentStart();
+        if(bgmEl.muted){ bgmEl.muted = false; bgmEl.volume = 0; }
+        bgmMode = "live";
+        fastRamp = .8;                            // 点按钮：200ms 内到量，别等
         bgmOn(true);
       }
     });
 
-    // 进站即起播：音量 0 走带（不需要手势），首次交互 200ms 内渐到正常音量
-    var remembered = sessionStorage.getItem(BGM_KEY) === "1";
-    bgmPlay().then(function(ok){
-      if(!ok){ bgmMark(false); bgmHint(true); bgmRetry(); return; }
-      if(remembered) bgmMark(false); else bgmOn(true);
-      setTimeout(bgmArm, 260);      // 老访客（有媒体互动记录）这时上下文已 running
-    });
+    // 进站：静音起播 → 能放开就直接 1.6s 渐入（打开就听到音乐），放不开就等第一次手势
+    bgmUserOff = sessionStorage.getItem(BGM_KEY) === "1";
     bgmMark(false);
+    // head 里已经放开了声音：直接接上，别把音量打回 0 重新渐入
+    if(!bgmEl.paused && !bgmEl.muted && bgmEl.volume > .01){
+      bgmMode = "live"; bgmWant = BGM_VOL; bgmCur = bgmEl.volume;
+      fadeT = FADE; lastWant = bgmWant; bgmUnlocked = true;
+      bgmMark(true);
+      bgmArm();
+    }else{
+      bgmBoot();
+    }
+    setTimeout(function(){ if(bgmMode === "live") bgmArm(); }, 300);
+    // 有些浏览器要等首帧之后才认自动播放许可，补几轮
+    setTimeout(function(){ if(bgmMode === "idle") bgmBoot(); }, 900);
+    // 切回来、页面重新可见，接着播
+    document.addEventListener("visibilitychange", function(){
+      if(!document.hidden && !bgmUserOff){
+        if(bgmEl.paused) bgmBoot();
+        else if(bgmMode !== "live" && bgmWant > .04) bgmEscalate();
+      }
+    });
   }
 
   /* ---------- 锚点平滑（兼容） ---------- */
