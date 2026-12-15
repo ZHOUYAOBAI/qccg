@@ -16,8 +16,10 @@
 <link rel="icon" href="assets/img/favicon-64.png">
 <link rel="preload" href="assets/audio/qccg-one.mp3" as="audio" type="audio/mpeg" fetchpriority="high">
 <script>
-/* 音乐不该等脚本跑完：head 里就建好 audio、静音起跑，能放开就直接渐入，
-   放不开就保持静音走带、等第一次手势。field.js 加载后立刻接管同一个元素 */
+/* 一进站就出声：
+   音频元素在 head 里就建好并静音起跑（这一档浏览器一定放行，时间与缓冲同时开跑），
+   readyState 一到 2 立刻试着解除静音：允许就直接 0.9s 渐入，不允许就静音走带、
+   任何一次轻触 0.45s 内接上。field.js 之后接管同一个元素，只负责音量与曲尾渐弱。 */
 (function(){
   try{
     var a = document.createElement("audio");
@@ -34,27 +36,45 @@
     window.__bgmEarlyTakeover = function(){ window.__bgmEarlyTaken = 1; };
     var pr = a.play();
     if(pr && pr.catch) pr.catch(function(){});
-    var t0 = new Date().getTime(), timer = setInterval(function(){
-      if(window.__bgmEarlyTaken){ clearInterval(timer); return; }
-      if(a.readyState < 2){ if(new Date().getTime() - t0 > 5000) clearInterval(timer); return; }
-      clearInterval(timer);
-      a.muted = false;                                  /* 先试着放开 */
+
+    var stated = 0, faded = 0;
+    function fadeIn(){
+      if(faded) return;
+      faded = 1;
+      var k = 0, iv = setInterval(function(){
+        if(window.__bgmEarlyTaken){ clearInterval(iv); return; }
+        k++;
+        var x = Math.min(1, k / 30), e = x * x * (3 - 2 * x);
+        a.volume = .46 * e;
+        if(x >= 1) clearInterval(iv);
+      }, 30);
+    }
+    function tryUnmute(){
+      if(window.__bgmEarlyTaken || faded) return;
+      a.muted = false;
       setTimeout(function(){
         if(window.__bgmEarlyTaken) return;
-        if(a.paused){                                   /* 浏览器不让直接出声：静音走带 */
+        if(!a.paused){ fadeIn(); return; }
+        var p2 = a.play();
+        if(p2 && p2.catch) p2.catch(function(){});
+        setTimeout(function(){
+          if(window.__bgmEarlyTaken) return;
+          if(!a.paused){ fadeIn(); return; }
           a.muted = true; a.volume = 0;
-          var p2 = a.play(); if(p2 && p2.catch) p2.catch(function(){});
-          return;
-        }
-        var k = 0, iv = setInterval(function(){          /* 1.4s 平滑渐入到 .46 */
-          if(window.__bgmEarlyTaken){ clearInterval(iv); return; }
-          k++;
-          var x = Math.min(1, k / 42), e = x * x * (3 - 2 * x);
-          a.volume = .46 * e;
-          if(x >= 1) clearInterval(iv);
-        }, 33);
-      }, 140);
-    }, 90);
+          var p3 = a.play(); if(p3 && p3.catch) p3.catch(function(){});
+        }, 500);
+      }, 180);
+    }
+    var t0 = new Date().getTime(), timer = setInterval(function(){
+      if(window.__bgmEarlyTaken){ clearInterval(timer); return; }
+      if(a.readyState >= 2){ clearInterval(timer); tryUnmute(); return; }
+      if(new Date().getTime() - t0 > 6000) clearInterval(timer);
+    }, 40);
+    a.addEventListener("playing", function(){
+      if(window.__bgmEarlyTaken || stated) return;
+      stated = 1;
+      if(a.muted) tryUnmute(); else fadeIn();
+    });
   }catch(e){}
 })();
 </script>
