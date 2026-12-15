@@ -719,6 +719,7 @@
     var bgmUnlocked = false, bgmGestureAt = -1e9, bgmTries = 0, bgmLoopAt = 0;
     var FADE = 1.6, fadeT = 0, fadeDur = 1.6, lastWant = 0;   // 渐入时长
     var bgmMode = "idle";                         // idle / armed(静音走带) / live(出声)
+    var BGM_DIAG = /[?&]diag=1/.test(location.search), diagAt = 0;
     var bgmUserOff = false, bgmTryN = 0, bgmHinted = false;
 
     if(window.__bgmEarlyTakeover) window.__bgmEarlyTakeover();   // 接管 head 里那个早期元素
@@ -781,6 +782,15 @@
     }
     // 用定时器而不是 rAF：切到别的标签页时 rAF 会被冻结，音乐会卡在渐弱里不放
     setInterval(bgmTick, 60);
+    // 诊断：?diag=1 把真实状态写进标签标题（不改动任何播放行为）
+    setInterval(function(){
+      if(!BGM_DIAG) return;
+      var now = performance.now();
+      if(now - diagAt < 400) return;
+      diagAt = now;
+      document.title = "BGM " + bgmMode + " v" + bgmEl.volume.toFixed(2) +
+        (bgmEl.paused ? " PAUSED" : " PLAY") + (bgmEl.muted ? " MUTED" : "");
+    }, 250);
 
     // 出声：走带已在跑，把音量放开，1.6s 渐入
     function bgmOn(fast){
