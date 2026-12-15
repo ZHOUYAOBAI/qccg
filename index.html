@@ -44,8 +44,8 @@
       var k = 0, iv = setInterval(function(){
         if(window.__bgmEarlyTaken){ clearInterval(iv); return; }
         k++;
-        var x = Math.min(1, k / 30), e = x * x * (3 - 2 * x);
-        a.volume = .46 * e;
+        var x = Math.min(1, k / 26), e = x * x * (3 - 2 * x);
+        a.volume = .13 + .33 * e;                 // 起手就到 .13，0.8s 内爬到 .46：听着是"一开就有"，不是"等一下"
         if(x >= 1) clearInterval(iv);
       }, 30);
     }
