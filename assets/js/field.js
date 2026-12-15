@@ -362,14 +362,16 @@
         // 声场条
         var N = window.innerWidth < 800 ? 64 : 120;
         for(var i=0;i<N;i++){
-          var ang = (i/N) * Math.PI*2 + t*.08;
+          var ang = (i/N) * Math.PI*2 + t*.04;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
           var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
           // 有声时：整体随包络撑起 + 频谱逐根起伏 + 起音瞬间一根箭
           var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
-          var len = base * (.09 + wob*.34) * (.52 + wob2*.55) * (1 + push*.30 + spec*.60 + kick*.70)
-                  + mAct*14 + push*base*.20 + kick*base*.30;
-          if(len > base * 1.7) len = base * 1.7;        // 收着点，别冲出画面
+          // 闲时的自转起伏压到很小，主要动幅留给音乐 —— 否则那点慢悠悠的漂移
+          // 会被当成“它在自己晃”，跟拍点没关系
+          var len = base * (.11 + wob*.13) * (.68 + wob2*.26) * (1 + push*.25 + spec*.55 + kick*1.75)
+                  + mAct*10;
+          if(len > base * 1.9) len = base * 1.9;        // 收着点，别冲出画面
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
@@ -732,16 +734,46 @@
     }
     /* ---------- 音频分析：起音检测 + 分频段竖条，让动效踩在鼓点上 ---------- */
     var BEAT = window.__BEAT = {bass:0, low:0, mid:0, high:0, bassS:0, energy:0, push:0, hit:0, kick:0,
-                                z:0, audible:false, beatAt:0, pulse:0, bump:0, period:0,
+                                z:0, audible:false, beatAt:0, pulse:0, bump:0, period:0, tick:0, os:0,
                                 bands:null, live:false, kickSig:0, flux:0, avgFlux:0, avg:0};
     var IOI = [];       // 最近几次真实起音的间隔（秒），用来估拍长
+    var HIST = [];      // 脉冲历史，用来做同步补偿
+    var SYNC = (function(){
+      var m = /[?&]sync=(-?\d+)/.exec(location.search);
+      var v = m ? parseInt(m[1], 10) : parseInt(localStorage.getItem("qccg-sync") || "0", 10);
+      return isNaN(v) ? 0 : clamp(v, -400, 400);
+    })();
+    function syncToast(msg){
+      var el = document.getElementById("qccg-sync-tip");
+      if(!el){
+        el = document.createElement("div");
+        el.id = "qccg-sync-tip";
+        el.style.cssText = "position:fixed;left:18px;bottom:18px;z-index:9999;padding:8px 14px;border-radius:999px;" +
+          "background:rgba(12,12,12,.86);border:1px solid rgba(217,255,61,.35);color:#d9ff3d;" +
+          "font:600 12px/1 'Noto Sans SC',sans-serif;letter-spacing:.04em;pointer-events:none;" +
+          "transition:opacity .25s ease";
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.style.opacity = 1;
+      clearTimeout(el._h);
+      el._h = setTimeout(function(){ el.style.opacity = 0; }, 1500);
+    }
+    if(fine){
+      window.addEventListener("keydown", function(e){
+        if(e.key !== "[" && e.key !== "]") return;
+        SYNC = clamp(SYNC + (e.key === "]" ? 20 : -20), -400, 400);
+        try{ localStorage.setItem("qccg-sync", String(SYNC)); }catch(err){}
+        syncToast("同步补偿 " + (SYNC > 0 ? "+" : "") + SYNC + " ms");
+      });
+    }
     function strike(str){
       if(str > (BEAT.kick || 0)) BEAT.kick = str;
       if(str > (BEAT.hit  || 0)) BEAT.hit  = str;
       BEAT.kickSig = (BEAT.kickSig || 0) + 1;
     }
     var actx = null, analyser = null, freqData = null, tapSrc = null, beatRaf = 0;
-    var waveBars = null, prevSpec = null, prevT = 0, glowEl = null, lastGlow = -1;
+    var waveBars = null, prevSpec = null, prevLog = null, LOG = null, prevT = 0, glowEl = null, lastGlow = -1;
     var BAR_IDX = [];   // 12 根竖条各管一段频率
     (function(){
       for(var i = 0; i < 12; i++){
@@ -791,20 +823,24 @@
       var kSlow = 1 - Math.pow(.5, dt / 1.2);
       BEAT.avg = (BEAT.avg || 0) + (bass - (BEAT.avg || 0)) * kSlow;
 
-      // 起音检测：鼓点频段（约 40–260Hz）做了 log 压缩的正向通量。
-      // log 压缩是为了让弱拍不被强拍埋掉；只看“涨”不看“落”，尾音和混响不会误触发
-      var flux = 0;
-      if(prevSpec){
-        for(i = 1; i <= 6; i++){
-          var la = Math.log(1 + freqData[i] / 255 * 9);
-          var lb = Math.log(1 + prevSpec[i] / 255 * 9);
-          if(la > lb) flux += la - lb;
+      // 起音强度：全带（约 40Hz–7kHz）每个 bin 先做 log 压缩，再累加正向增量。
+      // 压缩是为了让弱的一下（踩镲、钢琴、人声咬字）不被强拍埋掉；
+      // 只用“涨”不用“落”，尾音和混响就不会被当成拍。
+      // 全部频段都算进来，是因为这条曲子的低频是铺底和声，鼓点反而不重 ——
+      // 只盯低频会把“和声的起伏”当成拍，耳朵听到的却是旋律和打击，自然对不上
+      if(!LOG) LOG = new Float32Array(n);
+      for(i = 1; i < n; i++) LOG[i] = Math.log(1 + freqData[i] / 255 * 7);
+      var flux = 0, bmax = Math.min(180, n - 1);
+      if(prevLog){
+        for(i = 1; i <= bmax; i++){
+          var d0 = LOG[i] - prevLog[i];
+          if(d0 > 0) flux += d0;
         }
       }
-      flux /= 6;
+      flux /= bmax;
       flux *= 0.0167 / Math.max(.008, dt);      // 归一化到 60fps，换设备也不飘
-      if(!prevSpec) prevSpec = new Uint8Array(n);
-      for(i = 1; i <= 6; i++) prevSpec[i] = freqData[i];
+      if(!prevLog) prevLog = new Float32Array(n);
+      prevLog.set(LOG);
 
       // 帧间取峰：判定用“上一帧”，只有它比前后两帧都高才算这一拍。
       // 代价是 16ms 延迟，换来的是真正的峰而不是爬坡中的任意一帧
@@ -817,18 +853,22 @@
       BEAT._v = (BEAT._v || 0) + (fa * fa - (BEAT._v || 0)) * kz;
       var sd = Math.sqrt(Math.max(1e-6, (BEAT._v || 0) - (BEAT._m || 0) * (BEAT._m || 0)));
       var z = (fa - (BEAT._m || 0)) / (sd + .0016);
+      var zNow = (flux - (BEAT._m || 0)) / (sd + .0016);   // 当前帧，连续脉冲用它，少一帧延迟
       BEAT.flux = fa; BEAT.avgFlux = BEAT._m || 0; BEAT.z = z;
 
       BEAT._cool = Math.max(0, (BEAT._cool || 0) - dt);
-      var onset = fa > .0025 && z > .62 && F[1] > F[0] && F[1] >= F[2] && BEAT.live && BEAT._cool <= 0;
+      // 连续的起音强度（不是布尔量），用它的绝对大小决定这一下推多高
+      var os = clamp(z, 0, 5);
+      BEAT.os = os;
+      var onset = os > 1.0 && F[1] > F[0] && F[1] >= F[2] && BEAT.live && BEAT._cool <= 0;
 
       // 三层包络：kick 是这一拍的骨头（85ms 落光），hit 稍长，push 是整口气
       BEAT.hit  = (BEAT.hit  || 0) * Math.pow(.5, dt / 0.12);
       BEAT.push = (BEAT.push || 0) * Math.pow(.5, dt / 0.30);
       BEAT.kick = (BEAT.kick || 0) * Math.pow(.5, dt / 0.085);
       if(onset){
-        strike(1);
-        BEAT._cool = .12;                        // 150ms 冷却，一串鼓点不会连成糊
+        strike(clamp(.55 + os * .16, .55, 1));
+        BEAT._cool = .10;                        // 100ms 冷却，一串鼓点不会连成糊
         BEAT._v *= 1.12;                         // 轻轻抬一下方差，压掉同一拍的余振
         var iv = BEAT.beatAt ? (now - BEAT.beatAt) / 1000 : 0;
         if(iv > .28 && iv < 1.15){ IOI.push(iv); if(IOI.length > 8) IOI.shift(); }
@@ -857,8 +897,21 @@
       var bRatio = bass / Math.max(.10, (BEAT.avg || 0) * 1.0);
       var bTgt = BEAT.live ? clamp((bRatio - 1.00) * 1.9, 0, 1) : 0;
       BEAT.bump += (bTgt - BEAT.bump) * (1 - Math.pow(.5, dt / (bTgt > BEAT.bump ? .03 : .13)));
-      // pulse = 包络为主（永远踩得上），起音为辅（冲一下更硬）
-      BEAT.pulse = Math.max(BEAT.bump, BEAT.kick * .92);
+      // tick：跟着“每一记听得见的起音”走，115ms 落光。它负责咔的那一下
+      var tTgt = BEAT.live ? clamp((zNow - 1.05) * .95, 0, 1) : 0;   // 只让超过 +1σ 的起音推得起来
+      BEAT.tick = Math.max((BEAT.tick || 0) * Math.pow(.5, dt / 0.115), tTgt);
+      // pulse 只由起音构成：两记之间必须落回接近 0，
+      // 否则一层低频的底噪会把所有“咔”都垫高，看起来就成了没踩点地来回晃
+      var pRaw = Math.max(BEAT.tick, BEAT.kick * .9);
+      BEAT.pulse = pRaw;
+      // 同步补偿：耳机/蓝牙有输出延迟时，把画面整体往后推 SYNC 毫秒
+      if(SYNC){
+        HIST.push({t: now, v: pRaw});
+        while(HIST.length > 2 && now - HIST[0].t > 1600) HIST.shift();
+        var wt = now - SYNC, pickv = 0;
+        for(i = HIST.length - 1; i >= 0; i--){ if(HIST[i].t <= wt){ pickv = HIST[i].v; break; } }
+        BEAT.pulse = pickv;
+      }else if(HIST.length){ HIST.length = 0; }
 
       // bassS 保留给别处用：快攻慢放
       var tgt = BEAT.live ? Math.max(BEAT.push, bass * .5) : 0;
