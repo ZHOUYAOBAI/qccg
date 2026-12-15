@@ -347,15 +347,16 @@
       var live = !!(B && B.live);
       var push = live ? (B.push || 0) : 0;   // 跟鼓点走的包络：跳起有劲，落下干净
       var hit  = live ? (B.hit  || 0) : 0;   // 起音瞬间的 0→1 冲击
-      var base = Math.min(W,H) * .19 * (1 + push * .11);
+      var kick = live ? (B.pulse || 0) : 0;  // 脉冲本体：低频包络 + 起音加成
+      var base = Math.min(W,H) * .19 * (1 + push * .09 + kick * .08);
 
       if(!reduce){
         // 环
         for(var r=0;r<3;r++){
           ctx.beginPath();
           ctx.arc(cx, cy, base + r*base*.42, 0, Math.PI*2);
-          ctx.strokeStyle = "rgba(217,255,61," + (0.09 - r*0.02) + ")";
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(217,255,61," + (0.075 - r*0.017 + kick*0.22) + ")";
+          ctx.lineWidth = 1 + kick*1.3;
           ctx.stroke();
         }
         // 声场条
@@ -366,31 +367,31 @@
           var wob2 = Math.sin(i*.11 - t*1.3) * .5 + .5;
           // 有声时：整体随包络撑起 + 频谱逐根起伏 + 起音瞬间一根箭
           var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
-          var len = base * (.12 + wob*.5) * (.6 + wob2*.7) * (1 + push*.5 + spec*.95 + hit*.6)
-                  + mAct*22 + push*base*.5 + hit*base*.35;
+          var len = base * (.10 + wob*.46) * (.55 + wob2*.65) * (1 + push*.45 + spec*.80 + kick*1.20)
+                  + mAct*20 + push*base*.38 + kick*base*.70;
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
           ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
           var g = ctx.createLinearGradient(x0,y0,x1,y1);
-          g.addColorStop(0, "rgba(18,224,140," + (.5 + hit*.3).toFixed(2) + ")");
+          g.addColorStop(0, "rgba(18,224,140," + (.40 + kick*.42).toFixed(2) + ")");
           g.addColorStop(1, wob > .6
-            ? "rgba(240,196,106," + (.16 + spec*.34).toFixed(2) + ")"
-            : "rgba(217,255,61," + (.10 + hit*.32).toFixed(2) + ")");
+            ? "rgba(240,196,106," + (.13 + spec*.30 + kick*.26).toFixed(2) + ")"
+            : "rgba(217,255,61," + (.09 + hit*.24 + kick*.34).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 1.1 + hit*1.0 + spec*.5;
+          ctx.lineWidth = 1.0 + kick*1.7 + spec*.45;
           ctx.stroke();
         }
         // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
         var sig = live ? (B.kickSig || 0) : 0;
         if(sig !== lastSig){ lastSig = sig; if(live && waves.length < 3) waves.push(now); }
         for(var w=waves.length-1;w>=0;w--){
-          var age = (now - waves[w]) / 780;
+          var age = (now - waves[w]) / 620;
           if(age >= 1 || age < 0){ waves.splice(w,1); continue; }
-          var rr = base * (.9 + age * 2.4);
+          var rr = base * (.92 + age * 2.7);
           ctx.beginPath(); ctx.arc(cx, cy, rr, 0, Math.PI*2);
-          ctx.strokeStyle = "rgba(217,255,61," + (.20 * (1-age)).toFixed(3) + ")";
-          ctx.lineWidth = 1 + (1-age) * 1.6;
+          ctx.strokeStyle = "rgba(217,255,61," + (.26 * (1-age) * (1-age)).toFixed(3) + ")";
+          ctx.lineWidth = 1.2 + (1-age) * 2.2;
           ctx.stroke();
         }
         // 粒子
@@ -696,7 +697,7 @@
     bgmEl.loop = true;
     bgmEl.preload = "auto";
     bgmEl.volume = 0;
-    bgmEl.muted = false;          // 先试有声自动播放；被拦再静音占位并轮询解锁
+    bgmEl.muted = false;          // 永不静音（静音 = 频谱归零 = 动效死掉），要静就降音量
 
     function bgmFadeTo(target, ms){
       clearInterval(bgmFade);
@@ -729,8 +730,15 @@
       if(on) setTimeout(function(){ bgmBtn.classList.remove("hint"); }, 9000);
     }
     /* ---------- 音频分析：起音检测 + 分频段竖条，让动效踩在鼓点上 ---------- */
-    var BEAT = window.__BEAT = {bass:0, low:0, mid:0, high:0, bassS:0, energy:0, push:0, hit:0,
+    var BEAT = window.__BEAT = {bass:0, low:0, mid:0, high:0, bassS:0, energy:0, push:0, hit:0, kick:0,
+                                z:0, audible:false, beatAt:0, pulse:0, bump:0, period:0,
                                 bands:null, live:false, kickSig:0, flux:0, avgFlux:0, avg:0};
+    var IOI = [];       // 最近几次真实起音的间隔（秒），用来估拍长
+    function strike(str){
+      if(str > (BEAT.kick || 0)) BEAT.kick = str;
+      if(str > (BEAT.hit  || 0)) BEAT.hit  = str;
+      BEAT.kickSig = (BEAT.kickSig || 0) + 1;
+    }
     var actx = null, analyser = null, freqData = null, tapSrc = null, beatRaf = 0;
     var waveBars = null, prevSpec = null, prevT = 0, glowEl = null, lastGlow = -1;
     var BAR_IDX = [];   // 12 根竖条各管一段频率
@@ -750,7 +758,7 @@
         tapSrc = actx.createMediaElementSource(bgmEl);
         analyser = actx.createAnalyser();
         analyser.fftSize = 1024;                // 512 个频段，低频更细，起音更准
-        analyser.smoothingTimeConstant = .6;
+        analyser.smoothingTimeConstant = .35;   // 平滑调轻一点，鼓点的起手才不糊
         analyser.minDecibels = -94;
         tapSrc.connect(analyser);
         analyser.connect(actx.destination);
@@ -775,43 +783,81 @@
 
       BEAT.bass = bass; BEAT.low = low; BEAT.mid = mid; BEAT.high = high;
       BEAT.energy = en; BEAT.bands = freqData;
-      BEAT.live = !bgmEl.paused && !bgmEl.muted && bgmEl.volume > .01;
+      BEAT.live = !bgmEl.paused && bgmEl.readyState > 2;      // 只要在走带就有数据，静音也照样能踩拍
+      BEAT.audible = !bgmEl.paused && !bgmEl.muted && bgmEl.volume > .04;
 
       // 慢速均值（半衰约 1.2 秒），用来判断“这一下比平时狠多少”
       var kSlow = 1 - Math.pow(.5, dt / 1.2);
       BEAT.avg = (BEAT.avg || 0) + (bass - (BEAT.avg || 0)) * kSlow;
 
-      // 起音检测：低频正向通量（spectral flux）。只看“涨”，不看“落”，才不会把尾音当鼓点
+      // 起音检测：鼓点频段（约 40–260Hz）做了 log 压缩的正向通量。
+      // log 压缩是为了让弱拍不被强拍埋掉；只看“涨”不看“落”，尾音和混响不会误触发
       var flux = 0;
-      for(i = 1; i <= 18; i++){
-        var d = freqData[i] - (prevSpec ? prevSpec[i] : 0);
-        if(d > 0) flux += d;
+      if(prevSpec){
+        for(i = 1; i <= 6; i++){
+          var la = Math.log(1 + freqData[i] / 255 * 9);
+          var lb = Math.log(1 + prevSpec[i] / 255 * 9);
+          if(la > lb) flux += la - lb;
+        }
       }
-      flux /= 18 * 255;
+      flux /= 6;
       flux *= 0.0167 / Math.max(.008, dt);      // 归一化到 60fps，换设备也不飘
       if(!prevSpec) prevSpec = new Uint8Array(n);
-      for(i = 1; i <= 18; i++) prevSpec[i] = freqData[i];
-      BEAT.avgFlux = (BEAT.avgFlux || 0) + (flux - (BEAT.avgFlux || 0)) * kSlow;
-      BEAT.flux = flux;
+      for(i = 1; i <= 6; i++) prevSpec[i] = freqData[i];
 
-      var thr = Math.max(.010, (BEAT.avgFlux || 0) * 1.15);
-      var rising = flux > (BEAT._lastFlux || 0);
-      BEAT._lastFlux = flux;
+      // 帧间取峰：判定用“上一帧”，只有它比前后两帧都高才算这一拍。
+      // 代价是 16ms 延迟，换来的是真正的峰而不是爬坡中的任意一帧
+      var F = BEAT._F || (BEAT._F = [0,0,0,0]);
+      F[3] = F[2]; F[2] = F[1]; F[1] = F[0]; F[0] = flux;
+      var fa = F[1];
+      // 滚动均值 + 标准差（约 0.7 秒），z 分数自适应每一段的响度，不用固定阈值
+      var kz = 1 - Math.pow(.5, dt / 1.2);
+      BEAT._m = (BEAT._m || 0) + (fa - (BEAT._m || 0)) * kz;
+      BEAT._v = (BEAT._v || 0) + (fa * fa - (BEAT._v || 0)) * kz;
+      var sd = Math.sqrt(Math.max(1e-6, (BEAT._v || 0) - (BEAT._m || 0) * (BEAT._m || 0)));
+      var z = (fa - (BEAT._m || 0)) / (sd + .0016);
+      BEAT.flux = fa; BEAT.avgFlux = BEAT._m || 0; BEAT.z = z;
+
       BEAT._cool = Math.max(0, (BEAT._cool || 0) - dt);
-      var onset = flux > thr && rising && bass > .15 && BEAT.live && BEAT._cool <= 0;
+      var onset = fa > .0025 && z > .62 && F[1] > F[0] && F[1] >= F[2] && BEAT.live && BEAT._cool <= 0;
 
-      // 包络：起音 1 帧到顶，约 120ms 落光；push 再慢一点，形成“跳—落”的层次
+      // 三层包络：kick 是这一拍的骨头（85ms 落光），hit 稍长，push 是整口气
       BEAT.hit  = (BEAT.hit  || 0) * Math.pow(.5, dt / 0.12);
       BEAT.push = (BEAT.push || 0) * Math.pow(.5, dt / 0.30);
+      BEAT.kick = (BEAT.kick || 0) * Math.pow(.5, dt / 0.085);
       if(onset){
-        BEAT.hit = 1;
-        BEAT.kickSig = (BEAT.kickSig || 0) + 1;
-        BEAT.avgFlux = Math.max(flux * .8, BEAT.avgFlux || 0);   // 一拍之后抬基线，压掉余振重复计数
-        BEAT._cool = .13;                                        // 130ms 冷却，进来一串鼓点也不会连成糊
+        strike(1);
+        BEAT._cool = .12;                        // 150ms 冷却，一串鼓点不会连成糊
+        BEAT._v *= 1.12;                         // 轻轻抬一下方差，压掉同一拍的余振
+        var iv = BEAT.beatAt ? (now - BEAT.beatAt) / 1000 : 0;
+        if(iv > .28 && iv < 1.15){ IOI.push(iv); if(IOI.length > 8) IOI.shift(); }
+        BEAT.beatAt = now;
+        BEAT._fresh = true;
       }
+
+      // 跟拍：用真实起音的间隔估这一个乐段的拍长，漏检的那一拍按周期补上。
+      // 只补节奏内的空档，速度一乱就停，不猜。
+      var period = 0;
+      if(IOI.length >= 3){
+        var srt = IOI.slice().sort(function(a,b){ return a - b; });
+        period = srt[srt.length >> 1];
+        var dev = 0;
+        for(i = 0; i < IOI.length; i++) dev += Math.abs(IOI[i] - period);
+        dev /= IOI.length;
+        if(dev > period * .22 || period < .16 || period > 1.2) period = 0;
+      }
+      BEAT.period = period;
       var punch = (bass / Math.max(.09, (BEAT.avg || 0) * 1.12) - .82) * 2.0;
       punch = punch > 1 ? 1 : (punch < 0 ? 0 : punch);
-      if(BEAT.live) BEAT.push = Math.max(BEAT.push, punch * .9 + bass * .16, BEAT.hit);
+      if(BEAT.live) BEAT.push = Math.max(BEAT.push, punch * .85 + bass * .14, BEAT.hit * .9);
+
+      // 主导脉冲：低频包络本身。连续、不丢拍、没有抖动，
+      // 30ms 起 130ms 落 —— 每一记鼓都推得起来，也不会拖成糊
+      var bRatio = bass / Math.max(.10, (BEAT.avg || 0) * 1.0);
+      var bTgt = BEAT.live ? clamp((bRatio - 1.00) * 1.9, 0, 1) : 0;
+      BEAT.bump += (bTgt - BEAT.bump) * (1 - Math.pow(.5, dt / (bTgt > BEAT.bump ? .03 : .13)));
+      // pulse = 包络为主（永远踩得上），起音为辅（冲一下更硬）
+      BEAT.pulse = Math.max(BEAT.bump, BEAT.kick * .92);
 
       // bassS 保留给别处用：快攻慢放
       var tgt = BEAT.live ? Math.max(BEAT.push, bass * .5) : 0;
@@ -820,7 +866,7 @@
       // 首屏光晕随拍呼吸（直接写内联，别为一行样式多传一个文件）
       if(!glowEl) glowEl = document.querySelector(".hero-glow");
       if(glowEl){
-        var op = .88 + BEAT.push * .45;
+        var op = .84 + BEAT.push * .28 + BEAT.pulse * .46;
         if(Math.abs(op - lastGlow) > .012){ lastGlow = op; glowEl.style.opacity = op.toFixed(3); }
       }
 
@@ -836,10 +882,10 @@
             var norm = (rel - .7) * 1.5 + v * .55;
             norm = norm > 1 ? 1 : (norm < 0 ? 0 : norm);
             var cur = parseFloat(waveBars[i].dataset.h || 4);
-            var next = Math.max(norm * 22, cur * Math.pow(.5, dt / 0.17));
-            if(BEAT.hit > .5) next = Math.max(next, norm * 22, BEAT.hit * 4 + norm * 14);
+            // 整排被同一拍一起抬起来，但每根保留自己的高低差，不会糊成一块板
+            var next = Math.max(norm * 24 * (.5 + BEAT.pulse * .95), cur * Math.pow(.5, dt / 0.14));
             waveBars[i].dataset.h = next.toFixed(1);
-            waveBars[i].style.height = Math.min(22, Math.max(4, next)).toFixed(1) + "px";
+            waveBars[i].style.height = Math.min(24, Math.max(3, next)).toFixed(1) + "px";
           }
         }else if(document.body.classList.contains("audio-live")){
           // 音乐停下：交还给 CSS 呼吸
@@ -851,30 +897,25 @@
       beatRaf = requestAnimationFrame(audioTick);
     }
 
-    bgmEl.addEventListener("playing", function(){ bgmMark(!bgmEl.muted); });
+    bgmEl.addEventListener("playing", function(){ bgmMark(bgmEl.volume > .04); });
     bgmEl.addEventListener("pause", function(){ bgmMark(false); });
 
-    // 缓冲就绪后再补一次静音起播：先让音频跑起来，首个手势只负责“解除静音”，出声零延迟
-    function bgmMutedWarm(){
-      if(bgmUnlocked || sessionStorage.getItem(BGM_KEY) === "1") return;
+    // 起播一律用音量 0（不静音）：静音会让频谱整片归零，动效就跟着死了；
+    // 音量 0 的播放被浏览器视为 muted，不需要手势就能起，分析数据也一直是活的
+    function bgmSilentStart(){
       if(!bgmEl.paused) return;
-      bgmEl.muted = true; bgmEl.volume = 0;
+      bgmEl.muted = false;
+      if(bgmEl.volume > .04) bgmEl.volume = 0;
       bgmPlay();
     }
-    bgmEl.addEventListener("loadeddata", bgmMutedWarm);
-    bgmEl.addEventListener("canplay", bgmMutedWarm);
+    bgmEl.addEventListener("loadeddata", bgmSilentStart);
+    bgmEl.addEventListener("canplay", bgmSilentStart);
 
-    // 静音占位已起播时，持续尝试解除静音：一旦浏览器放行（站点权限 / 媒体参与度达标）立即有声
+    // 意外中断（切网、缓冲）时补一次，静默继续
     function bgmRetry(){
-      if(bgmUnlocked || bgmTries++ > 40) return;          // 首屏 20 秒内每 500ms 试一次
+      if(bgmTries++ > 40) return;
       setTimeout(function(){
-        if(bgmUnlocked) return;
-        if(sessionStorage.getItem(BGM_KEY) === "1") return;
-        if(!document.hidden) bgmEl.muted = false;
-        bgmPlay().then(function(ok){
-          if(ok){ bgmOn(); }
-          else { bgmEl.muted = true; bgmRetry(); }
-        });
+        if(bgmEl.paused){ bgmSilentStart(); bgmRetry(); }
       }, 500);
     }
 
@@ -882,48 +923,42 @@
     function bgmUnlock(){
       bgmGestureAt = performance.now();
       if(sessionStorage.getItem(BGM_KEY) === "1") return;
-      if(bgmUnlocked && !bgmEl.paused && !bgmEl.muted) return;
-      bgmEl.muted = false;
-      bgmPlay();
+      if(bgmEl.volume > .04 && !bgmEl.paused) return;
+      bgmSilentStart();
       bgmOn();
     }
     ["pointerdown","pointerup","mousedown","touchstart","touchend","keydown","wheel","scroll"].forEach(function(t){
       window.addEventListener(t, bgmUnlock, {capture:true, passive:true});
     });
-    // 切回标签页时再试一次（部分浏览器在重新聚焦后放行）
     document.addEventListener("visibilitychange", function(){
-      if(!document.hidden && !bgmUnlocked) bgmRetry();
+      if(!document.hidden && !bgmUnlocked && bgmEl.paused) bgmRetry();
     });
 
     bgmBtn.addEventListener("click", function(){
       var justWoke = performance.now() - bgmGestureAt < 900;
-      if(!bgmEl.paused && !bgmEl.muted && !justWoke){        // 关：淡出后暂停
+      if(bgmEl.volume > .04 && !bgmEl.paused && !justWoke){   // 关：只把音量降到 0，走带不停，动效继续踩拍
         sessionStorage.setItem(BGM_KEY, "1");
         bgmUnlocked = true;
         bgmFadeTo(0, 600);
-        setTimeout(function(){
-          if(bgmEl.volume <= .02){ bgmEl.pause(); bgmEl.muted = true; bgmMark(false); }
-        }, 660);
+        bgmMark(false);
         return;
       }
-      if(justWoke && !bgmEl.paused && !bgmEl.muted) return;  // 手势刚唤醒，忽略这次点击
+      if(justWoke && bgmEl.volume > .04 && !bgmEl.paused) return;  // 手势刚唤醒，忽略这次点击
       sessionStorage.removeItem(BGM_KEY);                    // 开：重新渐强
-      bgmEl.muted = false;
-      bgmPlay();
+      bgmSilentStart();
       bgmOn();
     });
 
-    // 进站即试有声起播
-    if(sessionStorage.getItem(BGM_KEY) === "1"){
-      bgmEl.muted = true; bgmEl.volume = 0; bgmPlay(); bgmMark(false);
-    }else{
-      bgmEl.muted = false; bgmEl.volume = 0;
-      bgmPlay().then(function(ok){
-        if(ok) bgmOn();
-        else { bgmEl.muted = true; bgmEl.volume = 0; bgmPlay(); bgmMark(false); bgmHint(true); bgmRetry(); }
-      });
-      bgmMark(false);
-    }
+    // 进站即起播：先无声走带（动效立刻踩拍），能放声就直接渐强
+    bgmEl.muted = false;
+    bgmEl.volume = 0;
+    var remembered = sessionStorage.getItem(BGM_KEY) === "1";
+    bgmPlay().then(function(ok){
+      if(!ok){ bgmMark(false); bgmHint(true); bgmRetry(); return; }
+      if(remembered){ bgmMark(false); }
+      else { bgmOn(); }
+    });
+    bgmMark(false);
   }
 
   /* ---------- 锚点平滑（兼容） ---------- */
