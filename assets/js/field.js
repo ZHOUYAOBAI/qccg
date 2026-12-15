@@ -367,26 +367,30 @@
           ctx.stroke();
         }
         // 声场条
-        var N = window.innerWidth < 800 ? 64 : 120;
+        var SV = (live && B.specV) ? B.specV : null, SNV = SV ? SV.length : 0;
+        var N = window.innerWidth < 800 ? 72 : 128;
         for(var i=0;i<N;i++){
           var ang = (i/N) * Math.PI*2 + t*.02;
           var wob = Math.sin(i*.31 + t*2.2) * .5 + .5;
           // 有声时：长度主要跟能量包络走（连续起伏），频谱逐根添细节，起音再补一记尖
-          var spec = (live && B.bands) ? B.bands[3 + ((i / N) * 96 | 0)] / 255 : 0;
-          var len = base * (.10 + env*.62 + spec*.30 + wob*.02) * (1 + kick*.50)
-                  + mAct*9;
-          if(len > base * 1.35) len = base * 1.35;      // 收着点，别冲出画面
+          // 环形频谱：左边低频、右边高频，左右镜像。每根射线的长度就是它那一段的电平，
+          // 所以整圈轮廓就是当下这段音乐的形状，一帧一变
+          var uu = i / N, band = (uu < .5 ? uu * 2 : (1 - uu) * 2) * (SNV - 1);
+          var bi2 = band | 0, fr = band - bi2;
+          var sv0 = SV ? (SV[bi2] * (1 - fr) + SV[Math.min(SNV - 1, bi2 + 1)] * fr) : 0;
+          var len = base * (.05 + sv0 * .55 + wob * .012) * (1 + kick * .18) + mAct * 6;
+          if(len > base * .62) len = base * .62;        // 收着点，别冲出画面
           var r0 = base*1.02, r1 = r0 + len;
           var x0 = cx + Math.cos(ang)*r0, y0 = cy + Math.sin(ang)*r0;
           var x1 = cx + Math.cos(ang)*r1, y1 = cy + Math.sin(ang)*r1;
           ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1);
           var g = ctx.createLinearGradient(x0,y0,x1,y1);
           g.addColorStop(0, "rgba(18,224,140," + (.22 + env*.20 + kick*.22).toFixed(2) + ")");
-          g.addColorStop(1, wob > .6
-            ? "rgba(240,196,106," + (.08 + spec*.20 + env*.10 + kick*.14).toFixed(2) + ")"
+          g.addColorStop(1, (sv0 > .82 || wob > .82)
+            ? "rgba(240,196,106," + (.07 + sv0*.30 + env*.06 + kick*.10).toFixed(2) + ")"
             : "rgba(217,255,61," + (.06 + hit*.12 + env*.10 + kick*.18).toFixed(2) + ")");
           ctx.strokeStyle = g;
-          ctx.lineWidth = 0.6 + kick*0.7 + spec*.24;
+          ctx.lineWidth = 0.6 + kick*0.6 + sv0*.9;
           ctx.stroke();
         }
         // 冲击波：一拍一圈，780ms 内扩散到 2.4 倍
@@ -400,6 +404,16 @@
           ctx.strokeStyle = "rgba(217,255,61," + (.17 * (1-age) * (1-age)).toFixed(3) + ")";
           ctx.lineWidth = 0.7 + (1-age) * 1.1;
           ctx.stroke();
+        }
+        // 底部整幅频谱：从画面下沿长出来，最直白的那种“跟着歌跳”
+        if(live && B.specV && B.specV.length){
+          var sv = B.specV, sn = sv.length, bw = W / sn, qi, hh;
+          for(qi = 0; qi < sn; qi++){
+            hh = sv[qi] * H * .062;
+            if(hh < .4) continue;
+            ctx.fillStyle = "rgba(18,224,140," + (.05 + sv[qi] * .22).toFixed(3) + ")";
+            ctx.fillRect(qi * bw + bw * .24, H - hh, Math.max(1, bw * .52), hh);
+          }
         }
         // 粒子
         for(var k=0;k<parts.length;k++){
@@ -780,23 +794,30 @@
     var waveBars = null, prevSpec = null, prevLog = null, LOG = null, prevT = 0, glowEl = null, lastGlow = -1;
     // 频谱条：56 根，按对数分频各管一段频率。它直接映射每个频段的瞬时能量，
     // 所以“跟不跟音乐”是一眼能看出来的事 —— 不需要踩点，声音一动它就动
-    var BANDS = [], barAvg = [], WAVE_N = window.innerWidth < 800 ? 30 : 56;
+    var BANDS = [], WAVE_N = window.innerWidth < 800 ? 34 : 72, MAXH = 32, CAPS = [];
     function buildWave(){
       var w = document.querySelector(".wave");
       if(!w) return null;
+      if(!document.getElementById("qccg-wave-css")){
+        var st = document.createElement("style");
+        st.id = "qccg-wave-css";
+        st.textContent = ".wave i{position:relative}" +
+          ".wave i em{position:absolute;left:0;width:100%;height:1px;background:rgba(217,255,61,.8);opacity:0}";
+        document.head.appendChild(st);
+      }
       var sr = (actx && actx.sampleRate) || 44100;
-      var binHz = sr / 2 / ((analyser && analyser.fftSize) || 1024);
+      var binHz = sr / ((analyser && analyser.fftSize) || 1024);
       var bins = freqData ? freqData.length : 512;
-      var f0 = 62, f1 = 5200, html = "", i;
-      BANDS = []; barAvg = [];
+      var f0 = 45, f1 = 4500, html = "", i;
+      BANDS = []; CAPS = [];
       for(i = 0; i < WAVE_N; i++){
         var a0 = f0 * Math.pow(f1 / f0, i / WAVE_N), b0 = f0 * Math.pow(f1 / f0, (i + 1) / WAVE_N);
         var ia = Math.max(1, Math.floor(a0 / binHz)), ib = Math.min(bins - 2, Math.max(ia, Math.floor(b0 / binHz)));
-        BANDS.push([ia, ib]); barAvg.push(0);
-        html += "<i></i>";
+        BANDS.push([ia, ib]); CAPS.push(0);
+        html += "<i><em></em></i>";
       }
       w.innerHTML = html;
-      w.style.cssText = "height:26px;gap:3px;margin-left:10px";
+      w.style.cssText = "height:" + MAXH + "px;gap:3.5px;margin-left:14px;margin-bottom:-6px";
       return w.querySelectorAll("i");
     }
     function audioTap(){
@@ -954,30 +975,63 @@
         if(Math.abs(op - lastGlow) > .012){ lastGlow = op; glowEl.style.opacity = op.toFixed(3); }
       }
 
-      // 频谱条：每根直接取自己那一段的最高能量，除以自身慢速均值做自适应增益，
-      // 再叠一点绝对电平。声音一进门就动，不需要等起音判定
+      // 频谱：绝对电平 + 一条全局自动增益（跟着最响的那根走）。
+      // 关键是"不逐根做自适应" —— 逐根自适应会把持续音压成不动，
+      // 看着像没跟音乐；千千静听那种感觉就是绝对电平、立刻到顶、掉得快
+      var SPN = BANDS.length || 0;
+      if(SPN){
+        if(!BEAT.spec || BEAT.spec.length !== SPN){
+          BEAT.spec = new Float32Array(SPN); BEAT.specV = new Float32Array(SPN);
+        }
+      }
+      var sp = BEAT.spec, svv = BEAT.specV, mx = 0;
+      for(i = 0; i < SPN; i++){
+        var rg = BANDS[i] || [1, 2], best = 0, bb;
+        for(bb = rg[0]; bb <= rg[1]; bb++) if(freqData[bb] > best) best = freqData[bb];
+        var val = best / 255 * (1 + i / SPN * 1.0);   // 固定高频补偿：静态，不拖反应
+        if(val > 1) val = 1;
+        sp[i] = Math.pow(val, .78);                  // 伽马压缩：把弱频段抬起来，整排都立得住
+        if(sp[i] > mx) mx = sp[i];
+      }
+      var gNow = BEAT.gain || 1;
+      var gTgt = mx > .05 ? Math.min(3.4, .90 / mx) : gNow;
+      BEAT.gain = gNow + (gTgt - gNow) * (1 - Math.pow(.5, dt / (gTgt > gNow ? .22 : 1.8)));
+      var fallK = Math.pow(.5, dt / .085);          // 85ms 掉一半：快起快落
+      for(i = 0; i < SPN; i++){
+        var tget = sp[i] * BEAT.gain; if(tget > 1) tget = 1;
+        if(!BEAT.live) tget = 0;
+        svv[i] = tget > svv[i] ? tget : svv[i] * fallK;
+      }
+
+      // 首屏光晕随拍呼吸（直接写内联，别为一行样式多传一个文件）
+      if(!glowEl) glowEl = document.querySelector(".hero-glow");
+      if(glowEl){
+        var op = .76 + BEAT.env * .34 + BEAT.pulse * .26;
+        if(Math.abs(op - lastGlow) > .012){ lastGlow = op; glowEl.style.opacity = op.toFixed(3); }
+      }
+
+      // 竖条：高度直接等于这一段的电平，配一条慢慢下落的峰值帽
       if(waveBars && waveBars.length){
         if(BEAT.live){
           if(!document.body.classList.contains("audio-live")) document.body.classList.add("audio-live");
           for(i = 0; i < waveBars.length; i++){
-            var rg = BANDS[i] || [1, 2], v = 0, bb;
-            for(bb = rg[0]; bb <= rg[1]; bb++) if(freqData[bb] > v) v = freqData[bb];
-            v /= 255;
-            v = Math.min(1, v * (1 + i / waveBars.length * .9));   // 高频本来弱，抬一点让整排都立得住
-            barAvg[i] = (barAvg[i] || 0) + (v - (barAvg[i] || 0)) * (1 - Math.pow(.5, dt / 1.1));
-            var rel = v / Math.max(.05, barAvg[i] * 1.06 + .03);
-            var norm = clamp((rel - .52) * .92, 0, 1);
-            norm = Math.pow(norm, .78) * .74 + v * .55;      // 相对起伏为主，绝对电平提个底
-            norm = norm > 1 ? 1 : norm;
-            var cur = parseFloat(waveBars[i].dataset.h || 3);
-            var next = Math.max(3 + norm * 23, cur * Math.pow(.5, dt / 0.10));
-            waveBars[i].dataset.h = next.toFixed(1);
-            waveBars[i].style.height = Math.min(26, Math.max(3, next)).toFixed(1) + "px";
+            var hgt = 3 + svv[i] * (MAXH - 4);
+            waveBars[i].style.height = hgt.toFixed(1) + "px";
+            var capTop = svv[i] * (MAXH - 4);
+            CAPS[i] = Math.max(capTop, (CAPS[i] || 0) - dt * (MAXH / 2.4));
+            var em = waveBars[i].firstChild;
+            if(em){
+              em.style.bottom = (3 + CAPS[i]).toFixed(1) + "px";
+              em.style.opacity = CAPS[i] > 2 ? ".72" : "0";
+            }
           }
         }else if(document.body.classList.contains("audio-live")){
           // 音乐停下：交还给 CSS 呼吸
           document.body.classList.remove("audio-live");
-          for(i = 0; i < waveBars.length; i++){ waveBars[i].style.height = ""; waveBars[i].dataset.h = ""; }
+          for(i = 0; i < waveBars.length; i++){
+            waveBars[i].style.height = ""; CAPS[i] = 0;
+            if(waveBars[i].firstChild) waveBars[i].firstChild.style.opacity = "0";
+          }
           lastGlow = -1; if(glowEl) glowEl.style.opacity = "";
         }
       }
