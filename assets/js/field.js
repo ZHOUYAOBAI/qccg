@@ -707,20 +707,19 @@
   zoneUpdate();
 
   /* ---------- 背景音乐：进站即播、曲尾渐弱、无缝循环 ---------- */
-  var bgmBtn = $("#sound"), bgmTxt = $("#soundTxt"), bgmEl = $("#bgm");
-  if(bgmEl && bgmBtn){
+  var bgmEl = $("#bgm");
+  if(bgmEl){
     var BGM_VOL  = .46;    // 目标音量
-    var BGM_KEY  = "qccg-bgm-muted";
     var TAIL     = 2.4;    // 曲尾渐弱时长（秒）
-    var bgmWant  = 0;      // 用户期望音量（0 或 BGM_VOL）
+    var bgmWant  = 0;      // 期望音量（0 或 BGM_VOL）
     var bgmCur   = 0;      // 实际输出音量
     var tailMul  = 1;      // 曲尾渐弱系数
-    var fastRamp = 0;      // >0：用快速收敛（首次手势、点按钮，200ms 内有声）
+    var fastRamp = 0;      // >0：用快速收敛（首次手势，200ms 内有声）
     var bgmUnlocked = false, bgmGestureAt = -1e9, bgmTries = 0, bgmLoopAt = 0;
     var FADE = 1.6, fadeT = 0, fadeDur = 1.6, lastWant = 0;   // 渐入时长
     var bgmMode = "idle";                         // idle / armed(静音走带) / live(出声)
     var BGM_DIAG = /[?&]diag=1/.test(location.search), diagAt = 0;
-    var bgmUserOff = false, bgmTryN = 0, bgmHinted = false;
+    var bgmTryN = 0;
 
     if(window.__bgmEarlyTakeover) window.__bgmEarlyTakeover();   // 接管 head 里那个早期元素
     bgmEl.loop = false;          // 循环自己接管，要留出渐弱的时间
@@ -731,11 +730,6 @@
       try{ bgmEl.load(); }catch(e){}
     }
 
-    function bgmMark(on){
-      bgmBtn.classList.toggle("on", on);
-      bgmBtn.setAttribute("aria-pressed", on ? "true" : "false");
-      if(bgmTxt) bgmTxt.textContent = on ? "SOUND ON" : "SOUND OFF";
-    }
     function bgmPlay(){
       var p = bgmEl.play();
       return p && p.then ? p.then(function(){ return true; }).catch(function(){ return false; }) : Promise.resolve(true);
@@ -794,13 +788,10 @@
 
     // 出声：走带已在跑，把音量放开，1.6s 渐入
     function bgmOn(fast){
-      if(bgmUserOff) return;
       bgmUnlocked = true;
       bgmWant = BGM_VOL;
-      fadeDur = fast ? .45 : FADE;                  // 开站慢进、点了快进
+      fadeDur = fast ? .45 : FADE;                  // 开站慢进、手势快进
       if(fast) fastRamp = .8;
-      bgmMark(true);
-      bgmBtn.classList.remove("hint");
       bgmArm();                                      // 能解锁才接分析链路，不能就先只管出声
       if(bgmEl.paused) bgmPlay();
     }
@@ -810,7 +801,7 @@
        ② 解除静音被策略挡回 → 静音走带（时间照走、缓冲照做），等第一次手势瞬间接上；
        ③ 连静音都不放行 → 每 320ms 重试，放行即起。 */
     function bgmBoot(){
-      if(bgmUserOff || bgmMode === "live") return;
+      if(bgmMode === "live") return;
       if(!bgmEl.paused){ bgmEscalate(); return; }
       bgmEl.muted = true;
       bgmEl.volume = 0;
@@ -823,12 +814,10 @@
       bgmMode = "armed";
       bgmWant = 0; bgmCur = 0; fadeT = 0; lastWant = 0;
       bgmEl.muted = true; bgmEl.volume = 0;
-      bgmMark(false);
-      if(!bgmHinted){ bgmHinted = true; bgmHint(true); }
       bgmPlay();
     }
     function bgmEscalate(fast){
-      if(bgmUserOff || bgmMode === "live") return;
+      if(bgmMode === "live") return;
       bgmEl.muted = false;
       bgmMode = "live";
       bgmOn(!!fast);                                 // 乐观放开，立刻开始渐入
@@ -840,8 +829,8 @@
       });
     }
     function bgmTryAgain(){
-      if(bgmUserOff || bgmMode === "live") return;
-      if(bgmTryN++ > 16){ bgmMark(false); if(!bgmHinted){ bgmHinted = true; bgmHint(true); } return; }
+      if(bgmMode === "live") return;
+      if(bgmTryN++ > 16) return;
       setTimeout(bgmBoot, 320);
     }
     // 接分析链路：上下文可能 suspended（浏览器要求先有手势）。
@@ -861,14 +850,6 @@
       if(pr && pr.then){
         pr.then(function(){ if(actx.state === "running") audioTap(); }).catch(function(){});
       }
-    }
-    function bgmOff(){
-      bgmWant = 0; fastRamp = .4;
-      bgmMark(false);
-    }
-    function bgmHint(on){
-      bgmBtn.classList.toggle("hint", !!on);
-      if(on) setTimeout(function(){ bgmBtn.classList.remove("hint"); }, 9000);
     }
     /* ---------- 音频分析：起音检测 + 分频段竖条，让动效踩在鼓点上 ---------- */
     var BEAT = window.__BEAT = {bass:0, low:0, mid:0, high:0, bassS:0, energy:0, push:0, hit:0, kick:0,
@@ -1171,11 +1152,10 @@
       try{ bgmEl.currentTime = 0; }catch(e){}
       bgmPlay();
     });
-    bgmEl.addEventListener("playing", function(){ bgmMark(bgmWant > .04); });
+    bgmEl.addEventListener("playing", function(){});
     bgmEl.addEventListener("pause", function(){
-      bgmMark(false);
-      // 被浏览器策略掐掉（不是用户关的、也不是曲尾回卷）→ 回到静音走带，等下一次手势
-      if(!bgmUserOff && bgmMode === "live" && bgmWant > .04){
+      // 被浏览器策略掐掉（不是曲尾回卷）→ 回到静音走带，等下一次手势
+      if(bgmMode === "live" && bgmWant > .04){
         setTimeout(function(){ if(bgmMode === "live" && bgmEl.paused) bgmHold(); }, 200);
       }
     });
@@ -1189,11 +1169,9 @@
     }
 
     // 首次交互：有手势就立刻放开声音（浏览器只在手势里放行有声播放）
-    function bgmUnlock(e){
-      if(e && bgmBtn.contains(e.target)) return;   // 点的是音量按钮，交给它自己处理
+    function bgmUnlock(){
       bgmGestureAt = performance.now();
       bgmArm();
-      if(bgmUserOff) return;
       if(bgmMode === "live"){ if(bgmEl.paused) bgmEscalate(true); return; }
       bgmEscalate(true);
     }
@@ -1204,30 +1182,11 @@
       if(!document.hidden && bgmEl.paused) bgmRetry();
     });
 
-    bgmBtn.addEventListener("click", function(){
-      if(bgmWant > .04){
-        bgmUserOff = true;
-        sessionStorage.setItem(BGM_KEY, "1");
-        bgmMode = "idle";
-        bgmOff();
-      }else{
-        bgmUserOff = false;
-        sessionStorage.removeItem(BGM_KEY);
-        if(bgmEl.muted){ bgmEl.muted = false; bgmEl.volume = 0; }
-        bgmMode = "live";
-        fastRamp = .8;                            // 点按钮：200ms 内到量，别等
-        bgmOn(true);
-      }
-    });
-
     // 进站：静音起播 → 能放开就直接 1.6s 渐入（打开就听到音乐），放不开就等第一次手势
-    bgmUserOff = sessionStorage.getItem(BGM_KEY) === "1";
-    bgmMark(false);
     // head 里已经放开了声音：直接接上，别把音量打回 0 重新渐入
     if(!bgmEl.paused && !bgmEl.muted && bgmEl.volume > .01){
       bgmMode = "live"; bgmWant = BGM_VOL; bgmCur = bgmEl.volume;
       fadeT = FADE; lastWant = bgmWant; bgmUnlocked = true;
-      bgmMark(true);
       bgmArm();
     }else{
       bgmBoot();
@@ -1237,10 +1196,9 @@
     setTimeout(function(){ if(bgmMode === "idle") bgmBoot(); }, 900);
     // 切回来、页面重新可见，接着播
     document.addEventListener("visibilitychange", function(){
-      if(!document.hidden && !bgmUserOff){
-        if(bgmEl.paused) bgmBoot();
-        else if(bgmMode !== "live" && bgmWant > .04) bgmEscalate();
-      }
+      if(document.hidden) return;
+      if(bgmEl.paused) bgmBoot();
+      else if(bgmMode !== "live" && bgmWant > .04) bgmEscalate();
     });
   }
 
