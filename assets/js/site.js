@@ -147,7 +147,14 @@
       const p = audio.play();
       return p && p.then ? p.then(() => true).catch(() => false) : Promise.resolve(true);
     };
-    const tryPlay = () => play();
+    // 静音起播被策略挡回时，定时重试赶上放行窗口；一旦解锁或已在播就停止
+    let retries = 0;
+    const retry = () => {
+      if (unlocked || !audio.paused || retries > 12) return;
+      retries++;
+      play().then(ok => { if (!ok) setTimeout(retry, 400); });
+    };
+    const tryPlay = () => play().then(ok => { if (!ok) setTimeout(retry, 400); });
     // 首次交互：解除静音并淡入有声；若连静音起播都被拦，就在这里补一次播放
     const unlock = () => {
       if (unlocked) return;

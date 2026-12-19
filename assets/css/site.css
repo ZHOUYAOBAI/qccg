@@ -43,6 +43,7 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:86p
 body{
   margin:0;font-family:var(--sans);font-size:16px;line-height:1.7;
   color:var(--ink);background:var(--paper);
+  overflow-x:hidden;
   -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
 }
 img,svg,video{max-width:100%;display:block}

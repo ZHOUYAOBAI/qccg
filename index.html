@@ -35,7 +35,7 @@
     window.__bgmEarlyTaken = 0;
     window.__bgmEarlyTakeover = function(){ window.__bgmEarlyTaken = 1; };
     var pr = a.play();
-    if(pr && pr.catch) pr.catch(function(){});
+    if(pr && pr.then) pr.then(function(){ if(!a.paused) tryUnmute(); }).catch(function(){});
 
     var stated = 0, faded = 0;
     function fadeIn(){
@@ -75,6 +75,9 @@
       stated = 1;
       if(a.muted) tryUnmute(); else fadeIn();
     });
+    // 缓冲就绪、元数据加载完成时再补一次解锁尝试，赶上浏览器放行窗口
+    a.addEventListener("canplay", function(){ if(!window.__bgmEarlyTaken) tryUnmute(); });
+    a.addEventListener("loadedmetadata", function(){ if(!window.__bgmEarlyTaken) tryUnmute(); });
   }catch(e){}
 })();
 </script>

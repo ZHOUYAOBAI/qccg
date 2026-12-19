@@ -390,6 +390,16 @@ body::before{opacity:.062}
   .nav-burger{width:40px}
 }
 
+/* 极窄屏（iPhone SE / 320–360）：导航再收一档，避免品牌与按钮挤成两行 */
+@media (max-width:380px){
+  .nav-in{gap:8px;padding-inline:14px}
+  .nav .brand{gap:8px}
+  .nav .brand img{height:20px}
+  .nav .brand-txt{font-size:13.5px;letter-spacing:.04em}
+  .nav-cta{height:32px;padding:0 11px;font-size:11px;letter-spacing:.03em}
+  .nav-burger{width:36px;margin-left:0}
+}
+
 /* 触屏设备不做 hover 位移，防止点击后状态卡住 */
 @media (hover:none){
   .media:hover img,.cast-card:hover img,.track:hover .tava img{transform:none}
